@@ -38,13 +38,13 @@ body.playing #hint{animation:fadeout 6s forwards}
   box-shadow:0 0 26px rgba(248,80,128,.35);backdrop-filter:blur(6px)}
 #talk:active{transform:translateX(-50%) scale(.96)}
 
-#dlg{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:none;
-  padding:14px 16px 12px;border-radius:14px;border:1px solid rgba(120,190,220,.28);
+#dlg{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));display:none;
+  padding:15px 16px 13px;border-radius:16px;border:1px solid rgba(120,190,220,.30);
   background:linear-gradient(180deg,rgba(10,18,26,.93),rgba(6,10,16,.96));
   box-shadow:0 10px 40px rgba(0,0,0,.6);backdrop-filter:blur(8px)}
-#dlgName{font-size:12px;font-weight:900;color:#39e2ff;letter-spacing:.04em;margin-bottom:6px}
-#dlgText{font-size:15px;line-height:1.75;color:#e9f1f7;min-height:52px}
-#dlgHint{margin-top:8px;font-size:10px;color:#7d92a3;text-align:left}
+#dlgName{display:inline-block;font-size:13px;font-weight:900;color:#5ee6ff;letter-spacing:.02em;margin-bottom:9px;padding:3px 11px;border-radius:999px;background:rgba(57,226,255,.13);border:1px solid rgba(57,226,255,.32)}
+#dlgText{font-size:17px;line-height:1.95;color:#eef4f9;min-height:68px;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#dlgHint{margin-top:10px;font-size:11px;color:#8fa6b8;text-align:left;letter-spacing:.02em}
 
 #intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at 50% 35%,rgba(12,26,36,.72),rgba(3,5,10,.94));
@@ -96,7 +96,7 @@ body.playing #hint{animation:fadeout 6s forwards}
   <div id="dlg">
     <div id="dlgName"></div>
     <div id="dlgText"></div>
-    <div id="dlgHint">دوس تكمل</div>
+    <div id="dlgHint">المس الشاشة تكمل</div>
   </div>
   <div id="intro">
     <div class="card">
@@ -275,6 +275,15 @@ function streakTex(){
 }
 const TEX_RADIAL=radialTex(128);
 const TEX_STREAK=streakTex();
+const TEX_NEONPOOL=(function(){
+  const c=cvs(128,128),x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,2,64,64,62);
+  g.addColorStop(0,'rgba(255,255,255,0.85)');
+  g.addColorStop(0.45,'rgba(255,255,255,0.35)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.beginPath();x.ellipse(64,64,60,60,0,0,7);x.fill();
+  return texFrom(c);
+})();
 
 function asphaltTex(){
   const c=cvs(256,256),x=c.getContext('2d');
@@ -975,19 +984,26 @@ function buildCity(){
     addUtilityPole(-7.5,z-12);tops.push([-7.5,8.4,z-12]);
   }
   const wp=[];
-  for(let i=0;i<tops.length-1;i++){
-    const a=tops[i],b=tops[i+1];
-    if(Math.abs(a[2]-b[2])>30) continue;
-    for(let s2=0;s2<5;s2++){
-      const t0=s2/5,t1=(s2+1)/5;
-      const sag=(t)=>Math.sin(t*Math.PI)*0.6;
-      wp.push(lerp(a[0],b[0],t0),lerp(a[1],b[1],t0)-sag(t0),lerp(a[2],b[2],t0));
-      wp.push(lerp(a[0],b[0],t1),lerp(a[1],b[1],t1)-sag(t1),lerp(a[2],b[2],t1));
+  for(const sd of [-1,1]){
+    const side=tops.filter(function(t){return Math.sign(t[0])===sd;}).sort(function(a,b){return a[2]-b[2];});
+    for(let i=0;i<side.length-1;i++){
+      const a=side[i],b=side[i+1];
+      if(Math.abs(a[2]-b[2])>40) continue;
+      for(let s2=0;s2<3;s2++){
+        const off=(s2-1)*0.09, seg=8;
+        for(let k=0;k<seg;k++){
+          const t0=k/seg,t1=(k+1)/seg;
+          const sag=(t)=>Math.sin(t*Math.PI)*0.55;
+          wp.push(lerp(a[0],b[0],t0)+off,lerp(a[1],b[1],t0)-sag(t0),lerp(a[2],b[2],t0));
+          wp.push(lerp(a[0],b[0],t1)+off,lerp(a[1],b[1],t1)-sag(t1),lerp(a[2],b[2],t1));
+        }
+      }
     }
   }
   const wg=new THREE.BufferGeometry();
   wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));
-  scene.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x0b1016,transparent:true,opacity:0.95})));
+  const wires=new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x121a22,transparent:true,opacity:0.35}));
+  wires.name='wires';scene.add(wires);
 
   /* string lights */
   const lp=[],lc=[];
@@ -1173,7 +1189,7 @@ function addStreaks(){
   for(let i=0;i<16;i++){
     const x=(i%2?1:-1)*rnd(2.6,6.2);
     const z=60-i*10.5;
-    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:TEX_STREAK,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,opacity:0.8,color:cols[i%cols.length]}));
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:TEX_NEONPOOL,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,opacity:0.42,color:cols[i%cols.length]}));
     m.rotation.x=-Math.PI/2;
     m.position.set(x,0.025,z);
     m.scale.set(rnd(0.7,1.5),rnd(3.5,6.5),1);
@@ -1866,14 +1882,16 @@ function keyboardInput(){
 /* ---------- dialogue ---------- */
 const DIALOGUE=[
   {who:'نور',lines:[
-    'الليل هنا مش هادي زي ما بيبان.',
-    'إنت جديد، صح؟ كل الناس هنا جايين من مكان تاني. محدش بيتولد في سُهيل.',
-    'اللافتات اللي مطفية في آخر الشارع… متحاولش تشغّلها. اللي جرّب قبل كده مشي ومش رجع.',
+    'إنت واقف هنا من بدري. تاه؟',
+    'الليل في سُهيل مش هادي زي ما بيبان.',
+    'كل الناس هنا جايين من مكان تاني. محدش بيتولد في المدينة دي.',
+    'شوف اللافتات المطفية في آخر الشارع؟ متحاولش تشغّلها.',
+    'اللي جرّب قبل كده مشي… ومش رجع.',
     'ولو سمعت حد بيناديك باسمك وإنت مش شايف حد، متردّش.'
   ]},
   {who:'راجل الحلة',lines:[
     'الشوربة لسه سخنة. اقعد، الدنيا مش مستعجلة الليلة.',
-    'الناس هنا بتحكي عن مدينة تحت المدينة. أنا مش بصدّق، بس مش بضحّك كمان.'
+    'الناس بتحكي عن مدينة تحت المدينة. أنا مش بصدّق… بس مش بضحّك كمان.'
   ]}
 ];
 
@@ -1890,7 +1908,7 @@ function typeLine(){
   dlgText.textContent='';
   clearInterval(dlgState.timer);
   dlgState.timer=setInterval(()=>{
-    dlgState.shown+=1.6;
+    dlgState.shown+=1.35;
     dlgText.textContent=line.slice(0,Math.floor(dlgState.shown));
     if(dlgState.shown>=line.length){
       dlgState.typing=false;
@@ -2082,6 +2100,13 @@ async function boot(){
     var no=NOOR?('noor '+NOOR.group.position.x.toFixed(1)+','+NOOR.group.position.z.toFixed(1)+' art='+NOOR.art+' map='+(NOOR.mat.map&&NOOR.mat.map.image?NOOR.mat.map.image.width+'x'+NOOR.mat.map.image.height:'none')+' vis='+NOOR.plane.visible+' h='+NOOR.h):'no noor';
     var np=NPCS.map(function(n){return (n.group.position.x).toFixed(1)+','+(n.group.position.z).toFixed(1)+' art='+n.art+' vis='+n.plane.visible+' op='+n.mat.opacity+' h='+n.h;}).join(' / ');
     de.textContent=no+' | art='+(typeof ART!=='undefined'?'yes':'no')+' | set='+(NOOR_ART?'loaded':'null')+' || '+np;
+  }
+  if(params.get('hit')){
+    var xy=params.get('hit').split(',');
+    var rc=new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(parseFloat(xy[0]),parseFloat(xy[1])),camera);
+    var hits=rc.intersectObjects(scene.children,true).filter(function(o){return o.object.isMesh&&o.distance>1;}).slice(0,3);
+    document.title=hits.length?hits.map(function(h){return (h.object.name||'?')+'/'+h.object.geometry.type+'/d'+h.distance.toFixed(1)+'/y'+h.point.y.toFixed(2)+'/op'+(h.object.material.opacity!==undefined?h.object.material.opacity.toFixed(2):'-');}).join(' ~ '):'miss';
   }
   CAM.cur.set(0,0,0);
   updateCamera(0,true);
