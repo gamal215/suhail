@@ -38,6 +38,16 @@ body.playing #hint{animation:fadeout 6s forwards}
   box-shadow:0 0 26px rgba(248,80,128,.35);backdrop-filter:blur(6px)}
 #talk:active{transform:translateX(-50%) scale(.96)}
 
+#snd{position:absolute;top:calc(62px + env(safe-area-inset-top));left:14px;width:44px;height:44px;border-radius:999px;
+  border:1px solid rgba(150,205,232,.42);background:rgba(10,18,26,.80);color:#e2eef7;font-size:17px;line-height:1;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);font-family:inherit;
+  box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#snd svg .wv{opacity:0}
+#snd svg .xx{opacity:1}
+#snd.on{border-color:rgba(94,230,255,.62);color:#5ee6ff;box-shadow:0 0 18px rgba(94,230,255,.26)}
+#snd.on svg .wv{opacity:1}
+#snd.on svg .xx{opacity:0}
+
 #dlg{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));display:none;
   animation:dlgin .18s ease-out;
   padding:15px 16px 13px;border-radius:16px;border:1px solid rgba(120,190,220,.30);
@@ -100,6 +110,11 @@ body.playing #hint{animation:fadeout 6s forwards}
   </div>
   <div id="joy"><div id="joyKnob"></div></div>
   <button id="talk">كلّم نور</button>
+  <button id="snd" aria-label="الصوت"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path d="M4 9.5v5h3.5L13 18.5V5.5L7.5 9.5H4z" fill="currentColor"/>
+    <path class="wv" d="M16 8.6a5 5 0 010 6.8M18.4 6.4a8 8 0 010 11.2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <path class="xx" d="M16.2 9.2l5 5.6M21.2 9.2l-5 5.6" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+  </svg></button>
   <div id="dlg">
     <div id="dlgName"></div>
     <div id="dlgText"></div>
@@ -1798,6 +1813,28 @@ function spawnCast(){spawnNPCs();spawnNoor();spawnPlayer();}
 const stage=qs('#stage');
 const joyEl=qs('#joy'),joyKnob=qs('#joyKnob');
 const talkBtn=qs('#talk'),dlg=qs('#dlg'),dlgName=qs('#dlgName'),dlgText=qs('#dlgText');
+const sndBtn=qs('#snd');
+/* audio: off until the player taps the speaker; a missing clip never blocks anything */
+const AUDIO={on:false,el:null,src:{},vol:0.55};
+function playLine(txt){
+  if(!AUDIO.on||!txt) return;
+  const u=AUDIO.src[txt];
+  if(!u) return;
+  try{
+    if(!AUDIO.el) AUDIO.el=new Audio();
+    AUDIO.el.src=u;AUDIO.el.volume=AUDIO.vol;
+    const p=AUDIO.el.play();
+    if(p&&p.catch) p.catch(function(){});
+  }catch(e){}
+}
+if(sndBtn){
+  sndBtn.addEventListener('pointerdown',function(e){
+    e.stopPropagation();
+    AUDIO.on=!AUDIO.on;
+    sndBtn.classList.toggle('on',AUDIO.on);
+    if(AUDIO.on&&dlgState) playLine(dlgState.d.lines[dlgState.i]);
+  });
+}
 const intro=qs('#intro'),startBtn=qs('#start');
 const diagEl=qs('#diag');
 
@@ -1937,6 +1974,7 @@ function typeLine(){
   const line=dlgState.d.lines[dlgState.i];
   dlgState.shown=0;dlgState.typing=true;
   var h0=qs('#dlgHint');if(h0)h0.textContent='المس الشاشة تكمل';
+  playLine(line);
   var mo0=qs('#dlgMore');if(mo0)mo0.classList.remove('on');
   dlgText.textContent='';
   clearInterval(dlgState.timer);
@@ -1981,6 +2019,7 @@ function checkProximity(){
     if(d<2.9&&d<bd){best=n;bd=d;}
   }
   nearWho=best;
+  if(best&&!dlgState) talkBtn.textContent='كلّم '+(best.dlg?best.dlg.who:'نور');
   if(!dlgState) talkBtn.style.display=best?'block':'none';
 }
 talkBtn.addEventListener('pointerdown',(e)=>{
