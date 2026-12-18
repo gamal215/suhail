@@ -1333,35 +1333,78 @@ function resolveCollisions(pos,r){
 
 /* ---------- camera ---------- */
 const CAM={yaw:0,pitch:0.20,dist:7.0,cur:new THREE.Vector3(),look:new THREE.Vector3()};
-function camBlocked(px,pz){
+
+/* ---------- كاميرا لا تدخل الحيطان ---------- */
+/* مجسمات الحجب: بوكسات الكوليزن كلها مدموجة في ميش واحد على layer 2 عشان الـraycast يبقى رخيص */
+let CAM_MESHES=[];
+const CAM_RAY=new THREE.Raycaster();
+CAM_RAY.layers.set(2);
+const CAM_V={d:CAM.dist,lift:0};
+
+function buildCamOccluders(){
+  const pos=[],idx=[];
+  let off=0;
   for(const c of COLLIDERS){
-    if(px>c.x0-1.0&&px<c.x1+1.0&&pz>c.z0-1.0&&pz<c.z1+1.0) return true;
+    const w=Math.max(0.4,c.x1-c.x0), d=Math.max(0.4,c.z1-c.z0);
+    const g=new THREE.BoxGeometry(w,9,d);
+    g.translate((c.x0+c.x1)*0.5,4.5,(c.z0+c.z1)*0.5);
+    const p=g.attributes.position.array, ix=g.index.array;
+    for(let i=0;i<p.length;i++)pos.push(p[i]);
+    for(let i=0;i<ix.length;i++)idx.push(ix[i]+off);
+    off+=p.length/3;
+    g.dispose();
   }
-  return false;
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({visible:false}));
+  m.layers.set(2);
+  m.matrixAutoUpdate=false;m.updateMatrix();
+  m.frustumCulled=false;
+  scene.add(m);
+  CAM_MESHES=[m];
+  CAM_V.d=CAM.dist;CAM_V.lift=0;
 }
+
 function updateCamera(dt,immediate){
   const tx=PLAYER.pos.x,ty=1.55,tz=PLAYER.pos.z;
   const cy=Math.cos(CAM.pitch),sy=Math.sin(CAM.pitch);
-  let dist=CAM.dist;
-  /* pull the camera in when a wall is behind the player */
-  const maxD=CAM.dist;
-  for(let i=1;i<=12;i++){
-    const t=i/12;
-    const px=tx+Math.sin(CAM.yaw)*cy*maxD*t;
-    const pz=tz+Math.cos(CAM.yaw)*cy*maxD*t;
-    if(camBlocked(px,pz)){dist=Math.max(3.4,maxD*(i-1)/12-0.25);break;}
+  const dir=new THREE.Vector3(Math.sin(CAM.yaw)*cy,sy,Math.cos(CAM.yaw)*cy).normalize();
+
+  /* 1) شعاع من صدر البطل ناحية مكان الكاميرا */
+  let want=CAM.dist;
+  CAM_RAY.near=0;CAM_RAY.far=CAM.dist+0.5;
+  CAM_RAY.set(new THREE.Vector3(tx,ty,tz),dir);
+  const hits=CAM_RAY.intersectObjects(CAM_MESHES,false);
+  if(hits.length&&hits[0].distance<want) want=Math.max(0,hits[0].distance-0.3);
+
+  /* 2) تقريب/تبعيد تدريجي — أسرع في التقريب وأبطأ في التبعيد */
+  if(immediate){CAM_V.d=want;}
+  else{
+    const k=1-Math.exp(-dt*(want<CAM_V.d?16:5));
+    CAM_V.d+=(want-CAM_V.d)*k;
   }
+
+  /* 3) لو المسافة بقت أقل من 1.5م، نرفع الكاميرا فوق بدل ما تدخل في الحيطة */
+  let d=Math.max(1.5,CAM_V.d);
+  let liftT=0;
+  if(CAM_V.d<1.5) liftT=1.1+(1.5-CAM_V.d)*1.6;
+  if(immediate) CAM_V.lift=liftT;
+  else CAM_V.lift+=(liftT-CAM_V.lift)*(1-Math.exp(-dt*(liftT>CAM_V.lift?10:4)));
+
   const desired=new THREE.Vector3(
-    tx+Math.sin(CAM.yaw)*cy*dist,
-    ty+sy*dist+0.35,
-    tz+Math.cos(CAM.yaw)*cy*dist
+    tx+dir.x*d,
+    ty+dir.y*d+0.35+CAM_V.lift,
+    tz+dir.z*d
   );
   if(desired.y<0.9)desired.y=0.9;
+
   if(immediate||CAM.cur.length()===0){CAM.cur.copy(desired);CAM.look.set(tx,ty,tz);}
   else{
-    const k=1-Math.exp(-dt*7);
+    const k=1-Math.exp(-dt*9);
     CAM.cur.lerp(desired,k);
-    CAM.look.lerp(new THREE.Vector3(tx,ty,tz),1-Math.exp(-dt*9));
+    CAM.look.lerp(new THREE.Vector3(tx,ty,tz),1-Math.exp(-dt*12));
   }
   camera.position.copy(CAM.cur);
   camera.lookAt(CAM.look);
@@ -1641,6 +1684,7 @@ async function boot(){
   const fk=['npcA','npcB','npcC','npcD','npcE','npcF'];
   await Promise.all(fk.map(function(k){return loadSpriteArt(k).then(function(s){FOLK_ART[k]=s;}).catch(function(){});}));
   buildWorld();
+  buildCamOccluders();
   spawnCast();
   if(params.get('player')==='0'&&PLAYER.ch) PLAYER.ch.group.visible=false;
   if(params.get('hide')){params.get('hide').split(',').forEach(function(n){var o=scene.getObjectByName(n);if(o)o.visible=false;});}
