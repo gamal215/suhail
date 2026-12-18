@@ -595,6 +595,8 @@ function addBladeSign(text,x,y,z,color,dir,size){
 
 /* ---------- one building ---------- */
 function addBuilding(side,z,w,d,h,baseCol){
+  /* الحارة القديمة لازم تفضل فاضية: مفيش مبنى ياخد مكانها */
+  if(!BT && side>0 && !params.has('noalley') && (z+w/2)>25.0 && (z-w/2)<30.4) return;
   const fx=side*7.8;          /* facade plane */
   const cx=side*(7.8+d/2);
   const cz=z;
@@ -1428,6 +1430,12 @@ function buildCity(){
     }
   }
 
+  /* ركنين جنب الحارة عشان تفضل محصورة ومحسوسة إنها حارة */
+  if(!params.has('noalley')){
+    addBuilding(1,35.2,8.4,13,12,pick(FACADES));
+    addBuilding(1,20.2,8.6,13,11,pick(FACADES));
+  }
+
   if(!params.has("noplaza"))buildPlaza();
   streetLife();
   crossDetail();
@@ -1664,6 +1672,12 @@ function buildCrossStreet(zc){
       const w=rnd(11,19);
       if(z-w<9&&z>-9){ z=-9; continue; }
       const d=rnd(12,17);
+      /* مبنى الشارع المتقاطع ميحطش فوق الحارة القديمة */
+      if(!params.has('noalley')){
+        const wx0=z-w, wx1=z;
+        const wz0=side>0?zc-7.8-d:zc+7.8, wz1=side>0?zc-7.8:zc+7.8+d;
+        if(wx1>7.0&&wx0<19.2&&wz1>25.0&&wz0<30.4){ z-=(w+rnd(0.7,3.2)); continue; }
+      }
       const h=Math.random()<0.18?rnd(19,27):rnd(8,17);
       addBuilding(side,z-w/2,w,d,h,pick(FACADES));
       z-=(w+rnd(0.7,3.2));
