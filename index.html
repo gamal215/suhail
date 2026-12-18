@@ -1579,6 +1579,7 @@ function spawnNPCs(){
     const set=FOLK_ART[FOLK_KEYS[i%FOLK_KEYS.length]];
     const ch=set?makeCharSprite(null,set):makeChar(FOLK[i%FOLK.length]);
     ch.path=path;ch.t=0;ch.seg=0;ch.dir=1;
+    ch.dlg=(typeof DIALOGUE!=='undefined')?DIALOGUE[1+(i%(DIALOGUE.length-1))]:null;
     ch.pos=new THREE.Vector3(path.pts[0][0],0,path.pts[0][1]);
     ch.group.position.copy(ch.pos);
     scene.add(ch.group);
@@ -1588,6 +1589,7 @@ function spawnNPCs(){
 
 function updateNPCs(dt){
   for(const n of NPCS){
+    if(n===dlgWho){animateChar(n,dt,false,0,CAM.yaw);continue;}
     const p=n.path;
     const a=p.pts[n.seg],b=p.pts[n.seg+1]||p.pts[n.seg];
     const ax=a[0],az=a[1],bx=b[0],bz=b[1];
@@ -1896,17 +1898,34 @@ const DIALOGUE=[
     'اللي جرّب قبل كده مشي… ومش رجع.',
     'ولو سمعت حد بيناديك باسمك وإنت مش شايف حد، متردّش.'
   ]},
-  {who:'راجل الحلة',lines:[
+  {who:'عم صابر',lines:[
     'الشوربة لسه سخنة. اقعد، الدنيا مش مستعجلة الليلة.',
     'الناس بتحكي عن مدينة تحت المدينة. أنا مش بصدّق… بس مش بضحّك كمان.'
+  ]},
+  {who:'ياسمين',lines:[
+    'الشارع ده بيطول بالليل. مش عارفة ليه.',
+    'امبارح كنت واقفة هنا، ولقيت نفسي عند الكوبري من غير ما أمشي.'
+  ]},
+  {who:'مصطفى',lines:[
+    'مفيش نت هنا. ولا خطوط. بس البرج شغال.',
+    'متسألنيش إزاي. أنا بس بصلّحه.'
+  ]},
+  {who:'أم خالد',lines:[
+    'خد كوباية شاي؟ السكر زيادة عشان البرد.',
+    'لو شفت ولدي في الشارع قوله يرجع. اسمه خالد، لابس جاكيت أزرق.'
+  ]},
+  {who:'حسن',lines:[
+    'اللافتة اللي مطفية دي كانت بتنوّر الشارع كله.',
+    'أنا فاكر لونها. مش فاكر امتى طفت.'
   ]}
 ];
 
-let dlgState=null;
-function openDialogue(d){
+let dlgState=null,dlgWho=null;
+function openDialogue(d,who){
   dlgState={d:d,i:0,typing:true,shown:0};
-  if(NOOR){
-    const nx=NOOR.group.position.x,nz=NOOR.group.position.z;
+  dlgWho=who||NOOR||null;
+  if(dlgWho){
+    const nx=dlgWho.group.position.x,nz=dlgWho.group.position.z;
     CAM.focusYaw=Math.atan2(PLAYER.pos.x-nx,PLAYER.pos.z-nz)+0.5;
     CAM.dist=5.6;CAM.pitch=0.14;
   }
@@ -1922,7 +1941,7 @@ function typeLine(){
   dlgText.textContent='';
   clearInterval(dlgState.timer);
   dlgState.timer=setInterval(()=>{
-    dlgState.shown+=1.35;
+    dlgState.shown+=0.95;
     dlgText.textContent=line.slice(0,Math.floor(dlgState.shown));
     if(dlgState.shown>=line.length){
       dlgState.typing=false;
@@ -1946,25 +1965,29 @@ dlg.addEventListener('pointerdown',(e)=>{
   else typeLine();
 });
 function closeDialogue(){dlg.style.display='none';if(dlgState)clearInterval(dlgState.timer);dlgState=null;
-  CAM.focusYaw=null;CAM.dist=7.0;CAM.pitch=0.20;}
+  CAM.focusYaw=null;CAM.dist=7.0;CAM.pitch=0.20;dlgWho=null;}
 
 /* ---------- proximity ---------- */
-let nearNoor=false;
+let nearWho=null;
 function checkProximity(){
-  if(!NOOR) return;
-  const d=Math.hypot(PLAYER.pos.x-NOOR.group.position.x,PLAYER.pos.z-NOOR.group.position.z);
-  const near=d<3.4;
-  if(near!==nearNoor){
-    nearNoor=near;
-    talkBtn.style.display=near&&!dlgState?'block':'none';
+  let best=null,bd=1e9;
+  if(NOOR){
+    const d=Math.hypot(PLAYER.pos.x-NOOR.group.position.x,PLAYER.pos.z-NOOR.group.position.z);
+    if(d<3.4){best=NOOR;bd=d;}
   }
-  if(near&&!dlgState) talkBtn.style.display='block';
-  if(!near&&!dlgState) talkBtn.style.display='none';
+  for(const n of NPCS){
+    if(!n.dlg) continue;
+    const d=Math.hypot(PLAYER.pos.x-n.group.position.x,PLAYER.pos.z-n.group.position.z);
+    if(d<2.9&&d<bd){best=n;bd=d;}
+  }
+  nearWho=best;
+  if(!dlgState) talkBtn.style.display=best?'block':'none';
 }
 talkBtn.addEventListener('pointerdown',(e)=>{
   e.stopPropagation();
   if(dlgState) return;
-  openDialogue(DIALOGUE[0]);
+  if(!nearWho) return;
+  openDialogue(nearWho.dlg||DIALOGUE[0],nearWho);
   talkBtn.style.display='none';
 });
 
