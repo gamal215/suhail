@@ -402,6 +402,7 @@ const COLLIDERS=[];
 function collide(x0,x1,z0,z1){COLLIDERS.push({x0:x0,x1:x1,z0:z0,z1:z1});}
 
 const SOLID=new Builder();
+const KERB=new Builder();
 const GLOWB=new Builder();
 const FAR=new Builder();
 const SIGN_GROUP=new THREE.Group();
@@ -634,11 +635,13 @@ function addBuilding(side,z,w,d,h,baseCol){
 function buildGround(){
   const roadMat=new THREE.MeshToonMaterial({map:TEX_ASPHALT,color:0x8298a8,gradientMap:RAMP,side:THREE.DoubleSide});
   const walkMat=new THREE.MeshToonMaterial({map:TEX_WALK,color:0xb8c2cc,gradientMap:RAMP,side:THREE.DoubleSide});
+  const curbMat=new THREE.MeshToonMaterial({color:0x2c343c,gradientMap:RAMP});
   TEX_ASPHALT.repeat.set(3.0,48);
   TEX_WALK.repeat.set(3,70);
 
   const road=new THREE.Mesh(new THREE.PlaneGeometry(9,240),roadMat);
   road.rotation.x=-Math.PI/2;road.position.set(0,0,-30);
+  road.name='road';
   scene.add(road);
 
   const cross=new THREE.Mesh(new THREE.PlaneGeometry(120,9),roadMat);
@@ -646,11 +649,16 @@ function buildGround(){
   scene.add(cross);
 
   for(const s of [-1,1]){
-    const wlk=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.24,240),walkMat);
+    const wlk=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.24,240),curbMat);
     wlk.position.set(s*6.4,0.12,-30);
+    wlk.name='walk';
     scene.add(wlk);
-    SOLID.box(s*4.68,0.17,-30,0.26,0.36,240,C(0x454e56));
-    const wlk2=new THREE.Mesh(new THREE.BoxGeometry(120,0.24,4.4),walkMat);
+    const wtop=new THREE.Mesh(new THREE.PlaneGeometry(3.2,240),walkMat);
+    wtop.rotation.x=-Math.PI/2;wtop.position.set(s*6.4,0.243,-30);
+    scene.add(wtop);
+    KERB.box(s*4.80,0.13,-30,0.20,0.26,240,C(0x333c45));
+    KERB.box(s*4.68,0.012,-30,0.12,0.02,240,C(0x39434b));
+    const wlk2=new THREE.Mesh(new THREE.BoxGeometry(120,0.24,4.4),curbMat);
     wlk2.position.set(0,0.12,-36.3);
     scene.add(wlk2);
   }
@@ -780,10 +788,18 @@ function addClutter(x,z){
   const t=Math.random();
   if(t<0.42){
     const n=rndi(1,3);
+    const base=pick([0x4a3a26,0x3a4a52,0x5a4630]);
+    const lid=base.clone?base.clone().multiplyScalar(0.72):base;
+    let cy=0;
     for(let i=0;i<n;i++){
-      const cz2=z+i*0.52;
-      SOLID.box(x+rnd(-0.12,0.12),0.26+i*0.0,cz2,0.52,0.44,0.48,C(pick([0x4a3a26,0x3a4a52,0x5a4630])));
-      SOLID.box(x+rnd(-0.12,0.12),0.50,cz2,0.56,0.06,0.52,C(0x2a2118));
+      const bw=0.52-i*0.02, bh=0.44, bd=0.52-i*0.02;
+      cy+=bh/2;
+      SOLID.box(x,cy,z,bw,bh,bd,base);
+      /* حرف غامق حوالين الصندوق */
+      SOLID.box(x,cy+bh/2,z,bw+0.03,0.04,bd+0.03,lid);
+      SOLID.box(x,cy-bh/2,z,bw+0.03,0.04,bd+0.03,lid);
+      cy+=bh/2;
+      if(i===n-1) SOLID.box(x,cy+0.03,z,bw+0.06,0.06,bd+0.06,lid);
     }
   }else if(t<0.72){
     /* كرسي مقلوب */
@@ -942,6 +958,12 @@ function buildCity(){
   dg.setAttribute('color',new THREE.Float32BufferAttribute(dc,3));
   scene.add(new THREE.Points(dg,new THREE.PointsMaterial({size:0.75,vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false})));
 
+  /* خط الرصيف: ميش لوحده عشان يتلاشى لما الكاميرا تقرب */
+  KERB_MAT=MAT_SOLID.clone();
+  KERB_MAT.transparent=true;
+  KERB_MAT.opacity=1;
+  const km=KERB.mesh(KERB_MAT);km.name='kerb';km.renderOrder=1;scene.add(km);
+
   const sm=SOLID.mesh(MAT_SOLID);sm.name='solid';scene.add(sm);
   const gm2=GLOWB.mesh(MAT_GLOW);gm2.name='glowb';scene.add(gm2);
   const fm=FAR.mesh(MAT_DARK);fm.name='far';scene.add(fm);
@@ -979,6 +1001,17 @@ function buildLightFX(){
   if(pi.instanceColor) pi.instanceColor.needsUpdate=true;
   scene.add(pi);
 
+}
+
+let KERB_MAT=null;
+/* خط الرصيف يتلاشى لما الكاميرا تقرب منه أقل من ٢م */
+function updateKerb(){
+  if(!KERB_MAT) return;
+  const dx=Math.min(Math.abs(camera.position.x-4.72),Math.abs(camera.position.x+4.72));
+  const dy=Math.max(0,camera.position.y-0.05);
+  const d=Math.hypot(dx,dy);
+  KERB_MAT.opacity=clamp((d-2.0)/1.5,0,1);
+  KERB_MAT.visible=KERB_MAT.opacity>0.02;
 }
 
 let REFLTEST=false;
@@ -1792,6 +1825,7 @@ function tick(now){
   updatePlayer(dt);
   updateNPCs(dt);
   updateCamera(dt,false);
+  updateKerb();
   updateRain(dt);
   checkProximity();
   animateNoor(dt);
@@ -1899,6 +1933,7 @@ async function boot(){
   }
   CAM.cur.set(0,0,0);
   updateCamera(0,true);
+  updateKerb();
   requestAnimationFrame(tick);
 }
 startBtn.addEventListener('click',()=>{
