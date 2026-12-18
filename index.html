@@ -531,6 +531,20 @@ const SIGN_COLORS=[PAL.magenta,PAL.cyan,PAL.amber,PAL.violet,PAL.green,0xff6a4a,
 let signIdx=0;
 const GLOWS=[],POOLS=[],REFL=[],FLICKER=[];
 
+/* طابع كل شارع */
+let THEME_LIGHTS=null,THEME_SIGNS=null,THEME_NAMES=null,THEME_LAMP=null;
+function setTheme(t){THEME_LIGHTS=t?t.lights:null;THEME_SIGNS=t?t.signs:null;THEME_NAMES=t?t.names:null;THEME_LAMP=t?(t.lamp||null):null;}
+function SIGNPICK(i){const A=THEME_SIGNS||SIGN_COLORS;return A[((i%A.length)+A.length)%A.length];}
+function NAMEPICK(i){const A=THEME_NAMES||SHOP_NAMES;return A[((i%A.length)+A.length)%A.length];}
+const THEMES={
+  market:{lamp:0xffc46a,lights:[0xffb463,0xffc98a,0xffd9a0],signs:[0xffd34d,0xff6a4a,0x8fd6ff,0x7ad4ff],
+    names:['سوق الخضار','فاكهة العم','عطارة الحاج','سمك طازة','لحمة بلدي','خضار وفاكهة','بيض ولبن','عصير قصب','مخللات','عطارة']},
+  food:{lamp:0xff8f52,lights:[0xff9a4a,0xffb463,0xff8a5a],signs:[0xff6a4a,0xffd34d,0xff9a4a,0xffb0c0],
+    names:['كشري التحرير','فطير مشلتت','مشويات الشيف','شاورما','حلواني','كشك الشاي','سندوتشات','فول وطعمية','بسبوسة','أكلة بيت']},
+  quiet:{lamp:0xbcd8ff,lights:[0x9fd8ff,0xffd9a0,0xc9e0ff],signs:[0x9fd8ff,0xd8e4ea,0xa9c9ff],
+    names:['بقالة الحارة','صيدلية','مكتبة','حلاق','خياط','مغسلة','كوافير','تليفونات']}
+};
+
 const FOG_COL=0x0a1820;
 const FACADES=[0x3b4d63,0x43536b,0x4a3f59,0x3a5450,0x4c4660,0x40525f,0x364657];
 const DARKMETAL=C(0x151b21);
@@ -587,8 +601,7 @@ function addBuilding(side,z,w,d,h,baseCol){
   const shopW=w-1.2;
   const bays=Math.max(2,Math.round(shopW/2.5));
   const bayW=shopW/bays;
-  const warm=Math.random()<0.86;
-  const lightCol=warm?(Math.random()<0.5?0xffb463:0xffd9a0):(Math.random()<0.5?0x8fd6ff:0xa9ffe0);
+  const lightCol=THEME_LIGHTS?pick(THEME_LIGHTS):(Math.random()<0.86?(Math.random()<0.5?0xffb463:0xffd9a0):(Math.random()<0.5?0x8fd6ff:0xa9ffe0));
   const z0=cz-shopW/2;
 
   /* back wall of the shop */
@@ -639,8 +652,8 @@ function addBuilding(side,z,w,d,h,baseCol){
 
   /* sign board */
   const boardW=shopW*0.92;
-  const nm=SHOP_NAMES[signIdx%SHOP_NAMES.length];
-  const colr=SIGN_COLORS[signIdx%SIGN_COLORS.length];
+  const nm=NAMEPICK(signIdx);
+  const colr=SIGNPICK(signIdx);
   signIdx++;
   /* لوحة بلون وخلفية، معلّقة على الحيطة */
   SOLID.box(F(0.34),3.52,cz,0.32,1.08,boardW,C(colr).multiplyScalar(0.15));
@@ -656,10 +669,10 @@ function addBuilding(side,z,w,d,h,baseCol){
   {
     const dir=Math.random()<0.5?1:-1;
     /* لافتات بارزة على طول الشارع: دي اللي بتتشاف وانت ماشي */
-    addBladeSign(SHOP_NAMES[(signIdx+5)%SHOP_NAMES.length],F(1.15),3.9+Math.random()*1.0,cz+(dir>0?w*0.34:-w*0.34),SIGN_COLORS[(signIdx+3)%SIGN_COLORS.length],dir,1.55+Math.random()*0.35);
-    addBladeSign(SHOP_NAMES[(signIdx+11)%SHOP_NAMES.length],F(1.15),5.4+Math.random()*1.1,cz+(dir>0?-w*0.28:w*0.28),SIGN_COLORS[(signIdx+6)%SIGN_COLORS.length],-dir,1.3+Math.random()*0.35);
+    addBladeSign(NAMEPICK(signIdx+5),F(1.15),3.9+Math.random()*1.0,cz+(dir>0?w*0.34:-w*0.34),SIGNPICK(signIdx+3),dir,1.55+Math.random()*0.35);
+    addBladeSign(NAMEPICK(signIdx+11),F(1.15),5.4+Math.random()*1.1,cz+(dir>0?-w*0.28:w*0.28),SIGNPICK(signIdx+6),-dir,1.3+Math.random()*0.35);
     if(Math.random()<0.62){
-      addBladeSign(SHOP_NAMES[(signIdx+15)%SHOP_NAMES.length],F(1.15),6.3+Math.random()*1.0,cz+(dir>0?w*0.18:-w*0.18),SIGN_COLORS[(signIdx+9)%SIGN_COLORS.length],dir,1.1+Math.random()*0.4);
+      addBladeSign(NAMEPICK(signIdx+15),F(1.15),6.3+Math.random()*1.0,cz+(dir>0?w*0.18:-w*0.18),SIGNPICK(signIdx+9),dir,1.1+Math.random()*0.4);
     }
   }
   /* neon underline on the fascia */
@@ -781,6 +794,78 @@ function addBuilding(side,z,w,d,h,baseCol){
 }
 
 /* ---------- street life: plants, crates, chairs, warm spill ---------- */
+/* ---------- الميدان: نافورة + برج ساعة + كشك ---------- */
+function buildPlaza(){
+  const z0=-52,z1=-72,x0=8.0,x1=21.0,cz=(z0+z1)/2;
+  const tx=TEX_WALK.clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+  tx.repeat.set(13,20);
+  const pm=new THREE.MeshToonMaterial({map:tx,color:0x707d8a,gradientMap:RAMP,side:THREE.DoubleSide});
+  const pv=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z0-z1),pm);
+  pv.rotation.x=-Math.PI/2;pv.position.set((x0+x1)/2,0.05,cz);scene.add(pv);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(3.0,3.6,28),new THREE.MeshBasicMaterial({color:0x6d7b88,side:THREE.DoubleSide,toneMapped:false}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(14.5,0.06,cz);scene.add(ring);
+
+  SOLID.box(24.5,9,cz,7,18,21,C(0x3b4d63));
+  for(let i=0;i<4;i++)for(let f=0;f<3;f++){
+    if(Math.random()<0.55) GLOWB.planeX(20.94,4.6+f*3.0,cz-7+i*4.2,1.2,1.5,C(0xffb45c).multiplyScalar(0.9),-1);
+  }
+  /* حيطة قصيرة ورا الساحة + واجهة دافية تحتها */
+  for(const wz of [z0+0.7,z1-0.7]){
+    SOLID.box((x0+x1)/2,2.4,wz,13,4.8,1.4,C(0x3a4b5c));
+    SOLID.box((x0+x1)/2,4.9,wz,13.4,0.3,1.7,C(0x4a5c6e));
+    const fz=wz>cz?wz-0.75:wz+0.75;
+    GLOWB.box((x0+x1)/2,1.6,fz,12.2,1.7,0.07,C(0xffb45c).multiplyScalar(0.42));
+    for(let k=0;k<5;k++) SOLID.box(9.6+k*2.6,0.55,fz,0.14,1.1,0.14,C(0x1a2026));
+  }
+  addLamp(10.2,cz-7.2,-1);
+  addLamp(18.6,cz+7.2,1);
+
+  const fx=14.5;
+  SOLID.cyl(fx,0.28,cz,2.9,0.56,C(0x4a5560),8);
+  SOLID.cyl(fx,0.60,cz,2.55,0.20,C(0x39434d),8);
+  GLOWB.planeY(fx,0.64,cz,2.4,2.4,C(0x3f8fb0).multiplyScalar(0.85));
+  SOLID.cyl(fx,1.05,cz,0.42,1.2,C(0x4a5560),8);
+  SOLID.cyl(fx,1.72,cz,0.95,0.16,C(0x556170),8);
+  GLOWB.planeY(fx,1.82,cz,0.85,0.85,C(0x7fd4ee).multiplyScalar(0.9));
+  GLOWB.sphere(fx,2.05,cz,0.16,C(0xa8ecff),6);
+  GLOWS.push(BP({x:fx,y:1.9,z:cz,w:7.0,h:6.0,color:0x7fd4ee,rotY:0}));
+  POOLS.push(BP({x:fx,z:cz,r:9.0,color:0x7fd4ee,dim:0.20}));
+  collide(fx-3.0,fx+3.0,cz-3.0,cz+3.0);
+
+  const tx2=x1-1.6,tz2=z1+2.6;
+  SOLID.box(tx2,7.0,tz2,2.8,14,2.8,C(0x3f4a58));
+  SOLID.box(tx2,14.2,tz2,3.3,0.5,3.3,C(0x556170));
+  SOLID.box(tx2,14.9,tz2,0.6,1.1,0.6,C(0x556170));
+  SOLID.box(tx2-1.45,10.2,tz2,0.10,2.7,2.7,C(0xfff2d0));
+  SOLID.box(tx2-1.52,10.2,tz2,0.06,0.16,2.2,C(0x2a3138));
+  SOLID.box(tx2-1.52,10.2,tz2,0.06,2.2,0.14,C(0x2a3138));
+  GLOWS.push(BP({x:tx2-1.8,y:10.2,z:tz2,w:5.0,h:5.0,color:0xfff2d0,rotY:Math.PI/2}));
+  collide(tx2-1.5,tx2+1.5,tz2-1.5,tz2+1.5);
+
+  const kx=10.6,kz=z0-1.2;
+  SOLID.box(kx,1.25,kz,2.6,2.5,2.2,C(0x2f3a46));
+  SOLID.box(kx,2.65,kz,3.2,0.18,2.8,C(0x1d3a3a));
+  SOLID.box(kx,1.45,kz-1.14,2.3,1.1,0.10,C(0x0a1116));
+  GLOWB.box(kx,1.45,kz-1.20,2.0,0.85,0.05,C(0xffc98a).multiplyScalar(0.95));
+  SOLID.box(kx,0.95,kz-1.25,2.5,0.14,0.5,C(0x5a4430));
+  GLOWB.sphere(kx,2.42,kz-1.0,0.10,C(0xffd9a0),6);
+  GLOWS.push(BP({x:kx,y:1.7,z:kz-1.3,w:4.2,h:3.2,color:0xffb45c,rotY:0}));
+  POOLS.push(BP({x:kx,z:kz-2.2,r:5.0,color:0xffb45c,dim:0.26}));
+  collide(kx-1.4,kx+1.4,kz-1.3,kz+1.3);
+
+  for(const p of [[11.4,cz-4.6],[17.6,cz-4.6],[11.4,cz+4.6],[17.6,cz+4.6]]){
+    addBench(p[0],p[1]);
+  }
+  addPlanter(10.4,cz+6.6); addPlanter(18.4,cz+6.6);
+  addBin(19.6,cz-6.4);
+  const ly=6.2;
+  for(let k=0;k<=8;k++){
+    const t=k/8, lx=lerp(tx2-1.2,kx+1.0,t), lz=lerp(tz2,kz+0.6,t);
+    const sag=Math.sin(t*Math.PI)*0.7;
+    GLOWB.sphere(lx,ly-sag-0.18,lz,0.085,C(k%2?0xffd9a0:0xffb45c),6);
+  }
+}
+
 function streetLife(){
   const greens=[0x2c4a33,0x35543a,0x27402e];
   for(const side of [-1,1]){
@@ -945,7 +1030,8 @@ function roadDetail(){
 }
 
 /* ---------- props ---------- */
-function lanternStrings(){
+function lanternStrings(c1,c2){
+  const lc1=c1||0xffb45c, lc2=c2||0xffd9a0;
   for(let z=62;z>-114;z-=21){
     if(z<-14&&z>-46) continue;
     if(z<-84&&z>-110) continue;
@@ -964,7 +1050,7 @@ function lanternStrings(){
     /* اللمبات */
     for(let k=1;k<n;k++){
       const p=pt[k];
-      const c=k%2?0xffb45c:0xffd9a0;
+      const c=k%2?lc1:lc2;
       SOLID.box(p[0],p[1]-0.10,z,0.02,0.20,0.02,C(0x161c22));
       GLOWB.sphere(p[0],p[1]-0.24,z,0.10,C(c),6);
     }
@@ -975,9 +1061,10 @@ function addLamp(x,z,side){
   SOLID.cyl(x,2.6,z,0.085,5.2,C(0x2b3238),8);
   SOLID.box(x-side*0.8,5.1,z,1.6,0.1,0.1,C(0x2b3238));
   const lx=x-side*1.5;
-  GLOWB.box(lx,4.98,z,0.66,0.1,0.26,C(0xffe0b0));
-  GLOWS.push(BP({x:lx,y:4.9,z:z,w:5.6,h:4.2,color:0xffb455,rotY:0}));
-  POOLS.push(BP({x:lx,z:z,r:6.0,color:0xffb455,dim:0.32}));
+  const lc=THEME_LAMP||0xffb455;
+  GLOWB.box(lx,4.98,z,0.66,0.1,0.26,C(THEME_LAMP?lc:0xffe0b0));
+  GLOWS.push(BP({x:lx,y:4.9,z:z,w:5.6,h:4.2,color:lc,rotY:0}));
+  POOLS.push(BP({x:lx,z:z,r:6.0,color:lc,dim:0.32}));
   collide(x-0.18,x+0.18,z-0.18,z+0.18);
 }
 
@@ -1114,6 +1201,7 @@ function buildCity(){
       const zFar=z-w;
       if(zFar<-18&&z>-42){ z=-42; continue; }
       if(zFar<-88&&z>-106){ z=-106; continue; }
+      if(side>0&&zFar<-50&&z>-74){ z=-74; continue; }
       const d=rnd(12,17);
       const h=Math.random()<0.18?rnd(19,27):rnd(8,17);
       addBuilding(side,z-w/2,w,d,h,pick(FACADES));
@@ -1121,6 +1209,7 @@ function buildCity(){
     }
   }
 
+  if(!params.has("noplaza"))buildPlaza();
   streetLife();
 
   /* حاجات على حرف الرصيف قريب من الكاميرا */
@@ -1151,6 +1240,11 @@ function buildCity(){
   for(let z=70;z>-118;z-=17){
     addLamp(-5.05,z,-1);
     addLamp(5.05,z-8.5,1);
+  }
+  /* يافطات أسماء الشوارع قبل كل تقاطع */
+  for(const sn of [[-22,'شارع السوق',0xffd34d],[-89,'شارع الأكل',0xff6a4a]]){
+    addBladeSign(sn[1],7.8-1.25,6.4,sn[0]+2.2,sn[2],1,1.5);
+    addBladeSign(sn[1],-(7.8-1.25),6.4,sn[0]+2.2,sn[2],-1,1.5);
   }
   lanternStrings();
   /* poles + wires */
@@ -1320,19 +1414,26 @@ function buildCrossStreet(zc){
   BT={c:Math.cos(A),s:Math.sin(A),ox:0,oz:zc,a:A};
   SIGN_TARGET=new THREE.Group();
 
-  const roadMat=new THREE.MeshToonMaterial({map:TEX_ASPHALT,color:0x8298a8,gradientMap:RAMP,side:THREE.DoubleSide});
+  const texX=TEX_ASPHALT.clone();texX.needsUpdate=true;texX.wrapS=texX.wrapT=THREE.RepeatWrapping;
+  texX.repeat.set(120,4.5);
+  const roadMat=new THREE.MeshToonMaterial({map:texX,color:0x8298a8,gradientMap:RAMP,side:THREE.DoubleSide});
   const road=new THREE.Mesh(new THREE.PlaneGeometry(240,9),roadMat);
   road.rotation.x=-Math.PI/2;road.position.set(0,0.002,zc);road.name='roadX';
   scene.add(road);
 
-  const walkMat=new THREE.MeshToonMaterial({map:TEX_WALK,color:0xb8c2cc,gradientMap:RAMP,side:THREE.DoubleSide});
+  const texWX=TEX_WALK.clone();texWX.needsUpdate=true;texWX.wrapS=texWX.wrapT=THREE.RepeatWrapping;
+  texWX.repeat.set(58,3);
+  const walkMat=new THREE.MeshToonMaterial({map:texWX,color:0xb8c2cc,gradientMap:RAMP,side:THREE.DoubleSide});
+  /* الرصيف بيتقطع عند الشارع الرئيسي، مش بيعدي عليه */
   for(const sd of [-1,1]){
-    SOLID.box(sd*6.4,0.12,0,3.2,0.24,240,C(0x2c343c));
-    const wtop=new THREE.Mesh(new THREE.PlaneGeometry(240,3.2),walkMat);
-    wtop.rotation.x=-Math.PI/2;wtop.position.set(0,0.243,zc-sd*6.4);
-    scene.add(wtop);
-    KERB.box(sd*4.80,0.13,0,0.20,0.26,240,C(0x333c45));
-    KERB.box(sd*4.68,0.012,0,0.12,0.02,240,C(0x39434b));
+    for(const seg of [-64,64]){
+      SOLID.box(sd*6.4,0.12,seg,3.2,0.24,112,C(0x2c343c));
+      const wtop=new THREE.Mesh(new THREE.PlaneGeometry(112,3.2),walkMat);
+      wtop.rotation.x=-Math.PI/2;wtop.position.set(seg,0.243,zc-sd*6.4);
+      scene.add(wtop);
+      KERB.box(sd*4.80,0.13,seg,0.20,0.26,112,C(0x333c45));
+      KERB.box(sd*4.68,0.012,seg,0.12,0.02,112,C(0x39434b));
+    }
   }
 
   for(const side of [-1,1]){
@@ -1352,6 +1453,7 @@ function buildCrossStreet(zc){
     addLamp(-5.05,z,-1);
     addLamp(5.05,z-8.5,1);
   }
+  lanternStrings(THEME_LAMP?THEME_LAMP:0xffb45c,THEME_LIGHTS?THEME_LIGHTS[1]:0xffd9a0);
 
   /* both ends closed: a wall and a gate, nothing walks into the fog */
   for(const e of [-1,1]){
@@ -1456,7 +1558,14 @@ function addStreaks(){
     scene.add(m);
   }
 }
-function buildWorld(){buildCity();flushNow('main');if(!params.has('nocross')){buildCrossStreet(-30);flushNow('crossA');buildCrossStreet(-97);flushNow('crossB');}closeMainEnds();flushNow('ends');flushCity();buildLightFX();addStreaks();}
+function buildWorld(){
+  setTheme(null);buildCity();flushNow('main');
+  if(!params.has('nocross')){
+    setTheme(THEMES.market);buildCrossStreet(-30);flushNow('crossA');
+    setTheme(THEMES.food);buildCrossStreet(-97);flushNow('crossB');
+  }
+  setTheme(null);closeMainEnds();flushNow('ends');flushCity();buildLightFX();addStreaks();
+}
 
 
 /* ===== سُهيل — رسومات الشخصيات المولّدة (PNG مضمّن) ===== */
