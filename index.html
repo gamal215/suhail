@@ -597,6 +597,8 @@ function addBladeSign(text,x,y,z,color,dir,size){
 function addBuilding(side,z,w,d,h,baseCol){
   /* الحارة القديمة لازم تفضل فاضية: مفيش مبنى ياخد مكانها */
   if(!BT && side>0 && !params.has('noalley') && (z+w/2)>25.0 && (z-w/2)<30.4) return;
+  /* حارة غرب: مبنى الشارع الرئيسي ميحطش فوقها */
+  if(!BT && side<0 && !params.has('nowlane') && (z+w/2)>-66.0 && (z-w/2)<-60.0) return;
   const fx=side*7.8;          /* facade plane */
   const cx=side*(7.8+d/2);
   const cz=z;
@@ -1435,11 +1437,17 @@ function buildCity(){
     addBuilding(1,35.2,8.4,13,12,pick(FACADES));
     addBuilding(1,20.2,8.6,13,11,pick(FACADES));
   }
+  /* ركنين جنب الحارة الغربية */
+  if(!params.has('nowlane')){
+    addBuilding(-1,-70.4,8.4,13,12,pick(FACADES));
+    addBuilding(-1,-55.6,8.6,13,11,pick(FACADES));
+  }
 
   if(!params.has("noplaza"))buildPlaza();
   streetLife();
   crossDetail();
   if(!params.has('noalley'))buildAlley();
+  if(!params.has('nowlane'))buildWestLane();
 
   /* حاجات على حرف الرصيف قريب من الكاميرا */
   addPlanter(-5.0,16.5); addBin(5.0,14.0); addBench(-5.0,9.0);
@@ -1968,6 +1976,117 @@ function buildWorld(){
     setTheme(THEMES.quiet);buildCrossStreet(46);flushNow('crossC');
   }
   setTheme(null);closeMainEnds();flushNow('ends');flushCity();buildLightFX();addStreaks();
+}
+
+/* ===== حارة غرب: ممر سكني بغسيل على الحبال وسلالم ===== */
+function buildWestLane(){
+  const xm=-7.8, xf=-19.8, z0=-66.0, z1=-60.0;
+  const cz=(z0+z1)/2, L=Math.abs(xf-xm), W=z1-z0;
+  const t=TEX_WALK.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,2);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,W),
+    new THREE.MeshToonMaterial({map:t,color:0x9a9086,gradientMap:RAMP,side:THREE.DoubleSide}));
+  fl.rotation.x=-Math.PI/2;fl.position.set((xm+xf)/2,0.035,cz);scene.add(fl);
+  /* مصفاة صرف على الحيطة الشمالية */
+  SOLID.box((xm+xf)/2,0.03,z0+0.55,L-0.8,0.05,0.42,C(0x2b3239));
+  for(let k=0;k<10;k++) SOLID.box(xm-1.1-k*1.15,0.045,z0+0.55,0.16,0.055,0.36,C(0x1d2329));
+
+  /* حيطة النهاية + الحيطة الشمالية */
+  SOLID.box(xf-0.6,6.5,cz,1.2,13,W+3.0,C(0x3a3128));
+  SOLID.box((xm+xf)/2,6.5,z0-0.6,L+1.4,13,1.2,C(0x352d25));
+  collide(xf-1.3,xf+0.1,z0-1.3,z1+1.3);
+  collide(xm-1.0,xf-0.1,z0-1.3,z0-0.05);
+  /* الحيطة الجنوبية: بلوكات مباني موجودة، بنقفل الفتحة بس */
+  SOLID.box((xm+xf)/2,6.5,z1+0.6,L+1.4,13,1.2,C(0x352d25));
+  collide(xm-1.0,xf-0.1,z1+0.05,z1+1.3);
+
+  /* بياض طيني دافي + كريمات على الحيطة الشمالية */
+  SOLID.box((xm+xf)/2,1.0,z0+0.10,L,2.0,0.20,C(0x4a3d2e));
+  SOLID.box((xm+xf)/2,2.10,z0+0.10,L,0.12,0.26,C(0x5b4b38));
+  for(let k=0;k<11;k++) SOLID.box(xm-0.9-k*1.02,2.6,z0+0.14,0.07,5.0,0.10,C(0x2e2519));
+  /* بقع رطوبة وطوب باين */
+  for(let k=0;k<7;k++) SOLID.box(xm-1.4-k*1.5,1.3,z0+0.20,0.7,1.1,0.06,C(0x3d3226));
+
+  /* سلّم خارجي طالع على الحيطة الشمالية */
+  const sx0=xm-3.0;
+  for(let k=0;k<9;k++){
+    SOLID.box(sx0-0.9-k*0.42,0.22+k*0.26,z0+0.95,0.52,0.14,1.5,C(0x554634));
+  }
+  SOLID.box(sx0-2.6,1.55,z0+1.72,4.2,0.10,0.10,C(0x6a563f));
+  for(let k=0;k<6;k++) SOLID.box(sx0-0.9-k*0.7,1.0,z0+1.72,0.06,1.2,0.06,C(0x4a3b2a));
+
+  /* حبال غسيل عبر الحارة */
+  for(const [yy,dz] of [[3.6,-1.6],[3.9,0.9]]){
+    SOLID.box((xm+xf)/2,yy,cz+dz,L+0.4,0.03,0.03,C(0x2a2420));
+  }
+  const cloth=[0xb8563f,0x3f6a86,0xc9a04a,0x7d5a86,0xd9d2c4,0x4c7a5a];
+  for(let k=0;k<9;k++){
+    const cx=xm-1.6-k*1.35, yy=(k%2?3.6:3.9), dz=(k%2?-1.6:0.9);
+    const cc=cloth[k%cloth.length];
+    SOLID.box(cx,yy-0.42,cz+dz,0.62,0.78,0.05,C(cc));
+    SOLID.box(cx,yy-0.02,cz+dz,0.66,0.05,0.07,C(0x8a8078));
+  }
+
+  /* شغل ورشة: شيش حديد مفتوح بنور من جوه على الحيطة الشمالية */
+  const wxx=xm-6.4;
+  SOLID.box(wxx,1.45,z0+0.16,3.0,2.6,0.24,C(0x2a2f34));
+  GLOWB.box(wxx,1.30,z0+0.34,2.5,1.9,0.06,C(0xffc078).multiplyScalar(0.85));
+  for(let k=0;k<7;k++) SOLID.box(wxx-1.15+k*0.38,1.30,z0+0.40,0.07,1.9,0.05,C(0x3a4249));
+  GLOWS.push(BP({x:wxx,y:1.6,z:z0+1.3,w:3.4,h:2.4,color:0xffb45c,rotY:0}));
+  POOLS.push(BP({x:wxx,z:z0+1.5,r:2.4,color:0xffb45c,dim:0.16}));
+
+  /* لمبات معلقة + بقع نور */
+  for(const [lx,lz] of [[xm-4.2,cz-1.2],[xm-9.0,cz+1.1],[xm-13.4,cz-0.8]]){
+    SOLID.box(lx,4.35,lz,0.05,0.55,0.05,C(0x1b1b1b));
+    GLOWB.box(lx,4.02,lz,0.30,0.34,0.30,C(0xffca82).multiplyScalar(1.15));
+    GLOWS.push(BP({x:lx,y:4.0,z:lz,w:5.0,h:4.0,color:0xffb45c,rotY:0}));
+    POOLS.push(BP({x:lx,z:lz,r:2.6,color:0xffb45c,dim:0.18}));
+  }
+
+  /* شبابيك مطفية وشبابيك مولّعة على الحيطة الشمالية */
+  for(let k=0;k<3;k++){
+    const wx=xm-2.6-k*4.0;
+    SOLID.box(wx,3.15,z0+0.16,1.35,1.15,0.20,C(0x17130f));
+    if(k!==1){GLOWB.box(wx,3.15,z0+0.26,1.05,0.85,0.05,C(0xffc078).multiplyScalar(0.8));}
+    SOLID.box(wx,2.42,z0+0.24,1.55,0.10,0.28,C(0x4a3d2e));
+    /* مكيف فوق الشباك */
+    SOLID.box(wx,3.95,z0+0.34,0.62,0.42,0.34,C(0x5a5a58));
+  }
+
+  /* كراكيب: كراتين، جراكن، عجل، اسطوانة غاز */
+  for(let k=0;k<5;k++){
+    SOLID.box(xm-2.2-k*0.75,0.30,z1-0.55,0.55,0.60,0.55,C(0x6b5238));
+  }
+  for(let k=0;k<3;k++){
+    SOLID.box(xf+2.6+k*0.6,0.36,z1-0.8,0.45,0.72,0.45,C(0x8a6a3a));
+  }
+  for(let k=0;k<3;k++){
+    const ty=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.13,6,10),
+      new THREE.MeshToonMaterial({color:0x1e2226,gradientMap:RAMP}));
+    ty.rotation.x=-Math.PI/2;ty.position.set(xf+4.6,0.14+k*0.20,z1-1.2);scene.add(ty);
+  }
+  SOLID.box(xf+1.9,0.44,z0+1.0,0.42,0.88,0.42,C(0x8d8a80));
+  SOLID.box(xf+1.9,0.90,z0+1.0,0.24,0.10,0.24,C(0x6a6a63));
+
+  /* بركة مية وبقعة زيت */
+  const pud=new THREE.Mesh(new THREE.CircleGeometry(1.15,14),
+    new THREE.MeshBasicMaterial({color:0x2b3a4a,transparent:true,opacity:0.55}));
+  pud.rotation.x=-Math.PI/2;pud.position.set(xm-7.4,0.05,cz+1.0);scene.add(pud);
+
+  /* باب خشب قديم في آخر الحارة */
+  SOLID.box(xf+0.14,1.20,cz,0.20,2.4,1.5,C(0x4a3a2a));
+  SOLID.box(xf+0.26,1.15,cz,0.10,2.10,1.2,C(0x2a2118));
+  GLOWB.box(xf+0.30,0.10,cz,1.0,0.10,0.06,C(0xffc078).multiplyScalar(0.9));
+  SOLID.box(xf+0.20,2.62,cz,0.26,0.10,1.8,C(0x3b3226));
+
+  /* شباك مولّع على حيطة النهاية + لمبة قريبة من المدخل */
+  SOLID.box(xf+0.14,3.30,cz-1.55,0.22,1.10,1.20,C(0x17130f));
+  GLOWB.box(xf+0.26,3.30,cz-1.55,0.06,0.90,1.00,C(0xffc078).multiplyScalar(0.9));
+  GLOWS.push(BP({x:xf+0.9,y:3.2,z:cz-1.55,w:2.6,h:2.4,color:0xffb45c,rotY:0}));
+  SOLID.box(xf+0.20,2.62,cz-1.55,0.26,0.10,1.5,C(0x4a3d2e));
+  SOLID.box(xm-1.25,4.10,cz+0.9,0.05,0.50,0.05,C(0x1b1b1b));
+  GLOWB.box(xm-1.25,3.80,cz+0.9,0.28,0.32,0.28,C(0xffca82).multiplyScalar(1.1));
+  GLOWS.push(BP({x:xm-1.25,y:3.8,z:cz+0.9,w:4.4,h:3.6,color:0xffb45c,rotY:0}));
+  POOLS.push(BP({x:xm-1.25,z:cz+0.9,r:2.3,color:0xffb45c,dim:0.16}));
 }
 
 
