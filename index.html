@@ -695,9 +695,9 @@ function addBuilding(side,z,w,d,h,baseCol){
       SOLID.box(F(0.13),wy,wz,0.17,1.56,1.32,base.clone().multiplyScalar(0.55));
       SOLID.planeX(F(0.02),wy,wz,1.20,1.46,C(0x05080b),-s);
       const lit=Math.random();
-      if(lit<0.62){
-        const wc=Math.random()<0.6?0xffcf96:(Math.random()<0.5?0x9fd8ff:0xffb9d8);
-        const dim=0.4+Math.random()*0.55;
+      if(lit<0.8){
+        const wc=Math.random()<0.72?0xffb45c:(Math.random()<0.5?0xffd9a0:0x9fd8ff);
+        const dim=0.62+Math.random()*0.5;
         GLOWB.planeX(F(0.15),wy,wz,1.05,1.30,C(wc).multiplyScalar(dim),-s);
         if(Math.random()<0.35) SOLID.planeX(F(0.17),wy,wz+0.32,0.4,1.26,C(0x1b2733),-s);
       }else{
@@ -746,6 +746,51 @@ function addBuilding(side,z,w,d,h,baseCol){
       SOLID.box(cx,h+1.9,cz,0.1,3.8,0.1,C(0x1b2228));
       GLOWB.box(cx,h+3.85,cz,0.24,0.24,0.24,C(0xff3a3a));
       GLOWS.push(BP({x:cx,y:h+3.85,z:cz,w:1.4,h:1.4,color:0xff3a3a,rotY:0}));
+    }
+  }
+}
+
+/* ---------- street life: plants, crates, chairs, warm spill ---------- */
+function streetLife(){
+  const greens=[0x2c4a33,0x35543a,0x27402e];
+  for(const side of [-1,1]){
+    for(let z=72;z>-120;z-=rnd(9,15)){
+      if(z<-14&&z>-46) continue;
+      if(z<-84&&z>-110) continue;
+      const x=side*6.25;
+      const k=Math.random();
+      if(k<0.34){
+        /* شتلة: أصيص + عشب */
+        SOLID.box(x,0.32,z,0.55,0.64,0.55,C(0x3a2f26));
+        SOLID.box(x,0.68,z,0.62,0.10,0.62,C(0x2a231c));
+        for(let i=0;i<4;i++){
+          const a=Math.random()*6.28,rr=rnd(0.05,0.22);
+          SOLID.box(x+Math.cos(a)*rr,0.86+rnd(0,0.3),z+Math.sin(a)*rr,0.10,rnd(0.3,0.7),0.10,C(pick(greens)));
+        }
+        collide(x-0.35,x+0.35,z-0.35,z+0.35);
+      }else if(k<0.62){
+        /* كراتين متراكمة */
+        const n=1+Math.floor(Math.random()*3);
+        for(let i=0;i<n;i++) SOLID.box(x+rnd(-0.2,0.2),0.19+i*0.36,z+rnd(-0.2,0.2),0.62,0.34,0.55,C(pick([0x5a4632,0x4a3a2a,0x63523c])));
+        collide(x-0.4,x+0.4,z-0.4,z+0.4);
+      }else if(k<0.82){
+        /* كرسي وطرابيزة بلاستيك */
+        for(const dz of [-0.75,0.75]){
+          SOLID.box(x,0.24,z+dz,0.44,0.06,0.44,C(pick([0x2f6f8a,0x8c2b3a,0x3a6b4a])));
+          SOLID.box(x-0.18,0.44,z+dz,0.06,0.44,0.42,C(0x1d262c));
+        }
+        SOLID.box(x,0.44,z,0.5,0.06,0.7,C(0x2a3138));
+        SOLID.cyl(x,0.22,z,0.05,0.44,C(0x1d262c),5);
+        collide(x-0.4,x+0.4,z-1.0,z+1.0);
+      }else{
+        /* صندوق زبالة + شوال */
+        SOLID.box(x,0.42,z,0.62,0.84,0.62,C(0x22303a));
+        SOLID.box(x,0.86,z,0.66,0.06,0.66,C(0x2d3d48));
+        SOLID.box(x-0.55,0.26,z+0.2,0.42,0.5,0.4,C(0x1a222a));
+        collide(x-0.45,x+0.45,z-0.45,z+0.45);
+      }
+      /* نور دافي من المحلات على الرصيف */
+      if(Math.random()<0.7) POOLS.push({x:x-side*1.4,z:z,r:3.0,color:0xffb45c,dim:0.13});
     }
   }
 }
@@ -1017,13 +1062,23 @@ function buildCity(){
     }
   }
 
+  streetLife();
+
   /* deeper blocks for skyline depth */
   for(const side of [-1,1]){
     for(let z=74;z>-140;z-=rnd(15,24)){
       const d=rnd(12,20),w=rnd(12,22),h=rnd(10,32);
       /* الخلفية الغامقة متقفلش التقاطع ولا الشارع المتقاطع */
       if(z+w/2>-44&&z-w/2<-16) continue;
-      SOLID.box(side*(7.8+rnd(17,30)),h/2,z,d,h,w,C(0x131b23));
+      if(z+w/2>-108&&z-w/2<-86) continue;
+      const bx=side*(7.8+rnd(17,30));
+      SOLID.box(bx,h/2,z,d,h,w,C(0x131b23));
+      /* شبابيك مولّعة على الصف التاني عشان العمق */
+      const nw=2+Math.floor(Math.random()*4);
+      for(let i=0;i<nw;i++){
+        const wy=rnd(4,Math.max(6,h-3)), wz=z+rnd(-w*0.4,w*0.4);
+        GLOWB.planeX(bx-side*(d/2+0.05),wy,wz,0.7,0.9,C(Math.random()<0.7?0xffb45c:0x9fd8ff).multiplyScalar(0.35+Math.random()*0.35),-side);
+      }
     }
   }
 
@@ -1335,7 +1390,7 @@ function addStreaks(){
     scene.add(m);
   }
 }
-function buildWorld(){buildCity();flushNow('main');if(!params.has('nocross'))buildCrossStreet(-30);flushNow('cross');closeMainEnds();flushNow('ends');flushCity();buildLightFX();addStreaks();}
+function buildWorld(){buildCity();flushNow('main');if(!params.has('nocross')){buildCrossStreet(-30);flushNow('crossA');buildCrossStreet(-97);flushNow('crossB');}closeMainEnds();flushNow('ends');flushCity();buildLightFX();addStreaks();}
 
 
 /* ===== سُهيل — رسومات الشخصيات المولّدة (PNG مضمّن) ===== */
