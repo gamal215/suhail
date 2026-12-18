@@ -653,13 +653,13 @@ function addBuilding(side,z,w,d,h,baseCol){
     addSign(nm,F(0.64),3.52,cz,colr,false,Math.min(1.45,boardW/1.9));
   }
   /* projecting blade sign, visible down the street */
-  if(Math.random()<0.85){
-    const bcol=SIGN_COLORS[(signIdx+3)%SIGN_COLORS.length];
-    const btxt=SHOP_NAMES[(signIdx+5)%SHOP_NAMES.length];
+  {
     const dir=Math.random()<0.5?1:-1;
-    addBladeSign(btxt,F(1.15),5.0+Math.random()*1.2,cz+(dir>0?w*0.33:-w*0.33),bcol,dir,1.5);
-    if(Math.random()<0.55){
-      addBladeSign(SHOP_NAMES[(signIdx+11)%SHOP_NAMES.length],F(1.15),7.6+Math.random()*2.2,cz+(dir>0?-w*0.2:w*0.2),SIGN_COLORS[(signIdx+6)%SIGN_COLORS.length],-dir,1.1);
+    /* لافتات بارزة على طول الشارع: دي اللي بتتشاف وانت ماشي */
+    addBladeSign(SHOP_NAMES[(signIdx+5)%SHOP_NAMES.length],F(1.15),3.9+Math.random()*1.0,cz+(dir>0?w*0.34:-w*0.34),SIGN_COLORS[(signIdx+3)%SIGN_COLORS.length],dir,1.55+Math.random()*0.35);
+    addBladeSign(SHOP_NAMES[(signIdx+11)%SHOP_NAMES.length],F(1.15),5.4+Math.random()*1.1,cz+(dir>0?-w*0.28:w*0.28),SIGN_COLORS[(signIdx+6)%SIGN_COLORS.length],-dir,1.3+Math.random()*0.35);
+    if(Math.random()<0.62){
+      addBladeSign(SHOP_NAMES[(signIdx+15)%SHOP_NAMES.length],F(1.15),6.3+Math.random()*1.0,cz+(dir>0?w*0.18:-w*0.18),SIGN_COLORS[(signIdx+9)%SIGN_COLORS.length],dir,1.1+Math.random()*0.4);
     }
   }
   /* neon underline on the fascia */
