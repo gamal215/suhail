@@ -1416,6 +1416,7 @@ function buildCity(){
     while(z>-130){
       const w=rnd(11,19);
       const zFar=z-w;
+      if(zFar<58&&z>34){ z=34; continue; }
       if(zFar<-18&&z>-42){ z=-42; continue; }
       if(zFar<-88&&z>-106){ z=-106; continue; }
       if(side>0&&zFar<-50&&z>-74){ z=-74; continue; }
@@ -1443,6 +1444,7 @@ function buildCity(){
     for(let z=74;z>-140;z-=rnd(15,24)){
       const d=rnd(12,20),w=rnd(12,22),h=rnd(10,32);
       /* الخلفية الغامقة متقفلش التقاطع ولا الشارع المتقاطع */
+      if(z+w/2>32&&z-w/2<60) continue;
       if(z+w/2>-44&&z-w/2<-16) continue;
       if(z+w/2>-108&&z-w/2<-86) continue;
       const bx=side*(7.8+rnd(17,30));
@@ -1462,7 +1464,7 @@ function buildCity(){
     addLamp(5.05,z-8.5,1);
   }
   /* يافطات أسماء الشوارع قبل كل تقاطع */
-  for(const sn of [[-22,'شارع السوق',0xffd34d],[-89,'شارع الأكل',0xff6a4a]]){
+  for(const sn of [[-22,'شارع السوق',0xffd34d],[-89,'شارع الأكل',0xff6a4a],[54,'شارع الحارة',0x9fd8ff]]){
     addBladeSign(sn[1],7.8-1.25,6.4,sn[0]+2.2,sn[2],1,1.5);
     addBladeSign(sn[1],-(7.8-1.25),6.4,sn[0]+2.2,sn[2],-1,1.5);
   }
@@ -1685,9 +1687,92 @@ function buildCrossStreet(zc){
     SOLID.box(0,4.9,e*118.6,13.4,0.22,0.3,C(0x2a3540));
   }
 
+  crossStreetDetail(zc);
+
   SIGN_TARGET.rotation.y=A;SIGN_TARGET.position.set(0,0,zc);
   scene.add(SIGN_TARGET);
   BT=null;SIGN_TARGET=null;
+}
+
+/* عربية واقفة في شارع متقاطع (محور x) */
+function addCarX(x,z,color){
+  const b=new Builder(true);
+  b.box(0,0.58,0,1.85,0.66,4.1,C(color));
+  b.box(0,1.06,0.15,1.62,0.44,2.2,C(color).multiplyScalar(0.9));
+  b.box(0,1.08,0.2,1.5,0.3,1.9,C(0x0b1016));
+  b.box(0,0.3,0,1.9,0.26,4.2,C(0x0a0e12));
+  b.box(0,0.72,0,1.88,0.06,4.15,C(0x39424a));
+  const g=new THREE.Group();
+  g.add(b.mesh(MAT_SOLID));
+  const wb=new Builder(true);
+  for(const wx of [-0.86,0.86]) for(const wz of [-1.35,1.35]) wb.cyl(wx,0.34,wz,0.34,0.22,C(0x0a0d10),8);
+  g.add(wb.mesh(MAT_SOLID));
+  const gl=new Builder(true);
+  gl.box(-0.55,0.66,2.06,0.32,0.14,0.06,C(0xff5a4a));
+  gl.box(0.55,0.66,2.06,0.32,0.14,0.06,C(0xff5a4a));
+  gl.box(-0.6,0.64,-2.06,0.28,0.12,0.06,C(0xffd9a0));
+  gl.box(0.6,0.64,-2.06,0.28,0.12,0.06,C(0xffd9a0));
+  g.add(gl.mesh(MAT_GLOW));
+  g.position.set(x,0,z);g.rotation.y=Math.PI/2;
+  scene.add(g);
+  collide(x-2.2,x+2.2,z-1.05,z+1.05);
+}
+
+/* ---------- تفاصيل الشارع المتقاطع (في إحداثيات محلية عبر BT) ---------- */
+function crossStreetDetail(zc){
+  /* خط منتصف الشارع */
+  for(let z=106;z>-114;z-=6.5){
+    if(Math.abs(z)<11) continue;
+    SOLID.box(0,0.007,z,0.15,0.01,2.8,C(0xcfc9b8).multiplyScalar(0.42));
+  }
+  /* خطوط عبور عند التقاطع */
+  for(const zz of [-10.6,10.6]){
+    for(let i=-3;i<=3;i++){
+      SOLID.box(i*1.28,0.008,zz,0.62,0.01,3.0,C(0xcfc9b8).multiplyScalar(0.5));
+    }
+  }
+  /* بلاعات */
+  for(const m of [[-1.4,-24],[1.9,14],[-2.2,58],[1.2,86]]){
+    SOLID.cyl(m[0],0.012,m[1],0.44,0.02,C(0x2a3138),18);
+  }
+  /* حياة على الرصيف: بضائع وكراكيب ومقاعد */
+  let k=0;
+  for(let z=100;z>-110;z-=rnd(12,18)){
+    if(Math.abs(z)<13) continue;
+    const sd=(k++%2===0)?1:-1;
+    const t=Math.random();
+    if(t<0.30) addStall(sd*6.5,z);
+    else if(t<0.50) addClutter(sd*6.9,z);
+    else if(t<0.64) addBin(sd*6.7,z);
+    else if(t<0.76) addBench(sd*6.9,z);
+    else if(t<0.88) addPlanter(sd*6.8,z);
+    else addVending(sd*6.6,z,sd);
+  }
+  /* بلاعات معدنية وبرك وكراكيب على الأسفلت قريب من التقاطع */
+  const A2=Math.PI/2;
+  if(typeof manholeTex==='function'){
+    const mt2=manholeTex();
+    for(const m of [[-2.4,17],[1.6,-21],[-1.2,44]]){
+      const d=new THREE.Mesh(new THREE.CircleGeometry(0.44,22),
+        new THREE.MeshToonMaterial({map:mt2,gradientMap:RAMP}));
+      d.rotation.x=-Math.PI/2;d.rotation.z=A2;
+      d.position.set(m[1],0.014,zc-m[0]);d.name='manholeX';scene.add(d);
+    }
+  }
+  if(typeof puddleTex==='function'){
+    const pt2=puddleTex();
+    for(const s2 of [[-1.6,20],[2.2,36],[-2.6,-26]]){
+      const w=rnd(2.2,4.0),h=rnd(1.3,2.6);
+      const pw=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+        new THREE.MeshBasicMaterial({map:pt2,transparent:true,opacity:1.0,depthWrite:false,toneMapped:false}));
+      pw.rotation.x=-Math.PI/2;pw.rotation.z=A2+Math.random()*0.6;
+      pw.position.set(s2[1],0.017,zc-s2[0]);pw.name='puddleX';scene.add(pw);
+    }
+  }
+  /* عربيات واقفة على الجنب */
+  for(const c of [[3.6,-34],[3.6,-9],[-3.6,26],[3.6,52],[-3.6,80]]){
+    addCarX(c[1], zc-c[0], pick([0x3a4a5a,0x5a3a3a,0x2f3a44,0x4a4a3a]));
+  }
 }
 
 /* ---------- the main street's own dead ends ---------- */
@@ -1862,6 +1947,7 @@ function buildWorld(){
   if(!params.has('nocross')){
     setTheme(THEMES.market);buildCrossStreet(-30);flushNow('crossA');
     setTheme(THEMES.food);buildCrossStreet(-97);flushNow('crossB');
+    setTheme(THEMES.quiet);buildCrossStreet(46);flushNow('crossC');
   }
   setTheme(null);closeMainEnds();flushNow('ends');flushCity();buildLightFX();addStreaks();
 }
@@ -2235,7 +2321,10 @@ const PATHS=[
   {pts:[[13,-23.6],[50,-23.6]],speed:1.2},
   {pts:[[48,-36.4],[14,-36.4]],speed:1.0},
   {pts:[[15,-90.6],[48,-90.6]],speed:1.25},
-  {pts:[[46,-103.4],[18,-103.4]],speed:1.1}
+  {pts:[[46,-103.4],[18,-103.4]],speed:1.1},
+  /* شارع الحارة */
+  {pts:[[-38,52.0],[40,52.0]],speed:1.1},
+  {pts:[[36,40.0],[-34,40.0]],speed:1.25}
 ];
 
 /* شخصيات واقفة بتتكلم على رصيف الشوارع الجديدة */
