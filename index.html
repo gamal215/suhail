@@ -323,8 +323,18 @@ function asphaltTex(){
 function walkTex(){
   const c=cvs(128,128),x=c.getContext('2d');
   x.fillStyle='#23282f';x.fillRect(0,0,128,128);
-  x.strokeStyle='rgba(12,16,20,0.85)';x.lineWidth=3;
+  /* بلاط مربعات: كل بلاطة بدرجة مختلفة شوية */
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    const v=Math.random();
+    x.fillStyle=v>0.66?'rgba(60,70,80,0.30)':(v>0.33?'rgba(30,37,44,0.35)':'rgba(14,19,24,0.35)');
+    x.fillRect(i*32+1,j*32+1,30,30);
+  }
+  /* الفواصل */
+  x.strokeStyle='rgba(8,11,14,0.95)';x.lineWidth=4;
   for(let i=0;i<=128;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,128);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(128,i);x.stroke();}
+  /* لمعة على حرف كل بلاطة */
+  x.strokeStyle='rgba(150,170,190,0.10)';x.lineWidth=1;
+  for(let i=0;i<=128;i+=32){x.beginPath();x.moveTo(i+2,0);x.lineTo(i+2,128);x.stroke();x.beginPath();x.moveTo(0,i+2);x.lineTo(128,i+2);x.stroke();}
   for(let i=0;i<400;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*0.03)+')';x.fillRect(Math.random()*128,Math.random()*128,2,2);}
   const t=texFrom(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
@@ -823,10 +833,22 @@ function buildPlaza(){
   const fx=14.5;
   SOLID.cyl(fx,0.28,cz,2.9,0.56,C(0x4a5560),8);
   SOLID.cyl(fx,0.60,cz,2.55,0.20,C(0x39434d),8);
+  /* حرف النافورة لمّاع + تموّجات على وش الميه */
+  const rim=new THREE.Mesh(new THREE.RingGeometry(2.56,2.88,30),new THREE.MeshBasicMaterial({color:0xa8bfcf,side:THREE.DoubleSide,toneMapped:false}));
+  rim.rotation.x=-Math.PI/2;rim.position.set(fx,0.71,cz);scene.add(rim);
   GLOWB.planeY(fx,0.64,cz,2.4,2.4,C(0x3f8fb0).multiplyScalar(0.85));
+  for(let i=0;i<3;i++){
+    const rr=new THREE.Mesh(new THREE.RingGeometry(0.52+i*0.60,0.66+i*0.60,26),new THREE.MeshBasicMaterial({color:0xcdf2ff,side:THREE.DoubleSide,toneMapped:false,transparent:true,opacity:0.34-i*0.09}));
+    rr.rotation.x=-Math.PI/2;rr.position.set(fx,0.665,cz);scene.add(rr);
+  }
   SOLID.cyl(fx,1.05,cz,0.42,1.2,C(0x4a5560),8);
   SOLID.cyl(fx,1.72,cz,0.95,0.16,C(0x556170),8);
+  const rim2=new THREE.Mesh(new THREE.RingGeometry(0.86,0.99,26),new THREE.MeshBasicMaterial({color:0xb9dfe9,side:THREE.DoubleSide,toneMapped:false}));
+  rim2.rotation.x=-Math.PI/2;rim2.position.set(fx,1.83,cz);scene.add(rim2);
   GLOWB.planeY(fx,1.82,cz,0.85,0.85,C(0x7fd4ee).multiplyScalar(0.9));
+  for(const a of [0.3,1.9,3.5,5.1]){
+    GLOWB.box(fx+Math.cos(a)*0.17,1.55,cz+Math.sin(a)*0.17,0.05,0.52,0.05,C(0xcdf2ff).multiplyScalar(0.9));
+  }
   GLOWB.sphere(fx,2.05,cz,0.16,C(0xa8ecff),6);
   GLOWS.push(BP({x:fx,y:1.9,z:cz,w:7.0,h:6.0,color:0x7fd4ee,rotY:0}));
   POOLS.push(BP({x:fx,z:cz,r:9.0,color:0x7fd4ee,dim:0.20}));
@@ -858,11 +880,70 @@ function buildPlaza(){
   }
   addPlanter(10.4,cz+6.6); addPlanter(18.4,cz+6.6);
   addBin(19.6,cz-6.4);
+  /* بسطتين دافيتين في الساحة */
+  for(const st of [[10.1,cz+1.4,0xffb45c],[19.1,cz-1.8,0xffd0a0]]){
+    const [sx,sz,sc]=st;
+    SOLID.box(sx,0.62,sz,2.0,1.24,1.5,C(0x3a2f2a));
+    SOLID.box(sx,1.32,sz,2.3,0.14,1.8,C(0x5a4430));
+    GLOWB.box(sx,0.86,sz-0.78,1.7,0.52,0.05,C(sc).multiplyScalar(0.95));
+    SOLID.box(sx,2.05,sz,2.4,0.12,1.9,C(0x8a2f3a));
+    for(const p of [[-1.1,-0.85],[1.1,-0.85],[-1.1,0.85],[1.1,0.85]]){
+      SOLID.box(sx+p[0],1.6,sz+p[1],0.08,1.0,0.08,C(0x1a2026));
+    }
+    GLOWB.sphere(sx,1.9,sz,0.10,C(0xffd9a0),6);
+    GLOWS.push(BP({x:sx,y:1.6,z:sz,w:3.6,h:2.8,color:sc,rotY:0}));
+    POOLS.push(BP({x:sx,z:sz+1.2,r:4.2,color:sc,dim:0.24}));
+    collide(sx-1.15,sx+1.15,sz-0.9,sz+0.9);
+  }
   const ly=6.2;
   for(let k=0;k<=8;k++){
     const t=k/8, lx=lerp(tx2-1.2,kx+1.0,t), lz=lerp(tz2,kz+0.6,t);
     const sag=Math.sin(t*Math.PI)*0.7;
     GLOWB.sphere(lx,ly-sag-0.18,lz,0.085,C(k%2?0xffd9a0:0xffb45c),6);
+  }
+}
+
+function crossDetail(){
+  const man=manholeTex();
+  /* برك ميه على الشوارع المتقاطعة */
+  const pt2=puddleTex();
+  for(const cz of [-30,-97]){
+    for(const side of [-1,1]){
+      for(const off of [-1.7,1.9]){
+        const p=new THREE.Mesh(new THREE.PlaneGeometry(rnd(2.2,4.4),rnd(1.3,2.6)),
+          new THREE.MeshBasicMaterial({map:pt2,transparent:true,opacity:1.0,depthWrite:false,toneMapped:false}));
+        p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*Math.PI;
+        p.position.set(side*rnd(12,46),0.016,cz+off);scene.add(p);
+      }
+    }
+  }
+  for(const cz of [-30,-97]){
+    for(const side of [-1,1]){
+      for(let x=8;x<56;x+=5.2){
+        const px=side*x;
+        /* بلاعة */
+        if(Math.random()<0.55){
+          const disc=new THREE.Mesh(new THREE.CircleGeometry(0.44,20),new THREE.MeshToonMaterial({map:man,gradientMap:RAMP}));
+          disc.rotation.x=-Math.PI/2;disc.position.set(px,0.012,cz+rnd(-3.0,3.0));scene.add(disc);
+        }
+        /* رقعة أسفلت */
+        SOLID.box(px+rnd(-2.2,2.2),0.008,cz+rnd(-3.0,3.0),rnd(1.2,2.8),0.014,rnd(1.0,2.2),C(0x111a21));
+        /* خط حدود الأسفلت مع الرصيف */
+        for(const s2 of [-1,1]){
+          GLOWB.planeY(px,0.02,cz+s2*4.62,4.0,0.13,C(0x8e9aa4).multiplyScalar(0.5));
+        }
+        /* صفاية عند الرصيف */
+        if(Math.random()<0.4){
+          const sz=cz+(Math.random()<0.5?-1:1)*4.15;
+          SOLID.box(px,0.018,sz,0.78,0.03,0.34,C(0x0d1318));
+          for(let k=0;k<3;k++) SOLID.box(px,0.035,sz-0.2+k*0.2,0.66,0.02,0.05,C(0x3a444e));
+        }
+        /* زبالة صغيرة */
+        if(Math.random()<0.75){
+          SOLID.box(px+rnd(-3.6,3.6),0.02,cz+(Math.random()<0.5?-1:1)*rnd(3.3,4.3),rnd(0.12,0.22),0.02,rnd(0.14,0.26),C(0xb9b3a4));
+        }
+      }
+    }
   }
 }
 
@@ -1211,6 +1292,7 @@ function buildCity(){
 
   if(!params.has("noplaza"))buildPlaza();
   streetLife();
+  crossDetail();
 
   /* حاجات على حرف الرصيف قريب من الكاميرا */
   addPlanter(-5.0,16.5); addBin(5.0,14.0); addBench(-5.0,9.0);
@@ -1831,8 +1913,8 @@ function makeCharSprite(pal,artSet){
   const g=new THREE.Group();
   g.add(plane);
   /* soft blob shadow */
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.05,0.72),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x000000,opacity:0.55,toneMapped:false}));
-  sh.rotation.x=-Math.PI/2;sh.position.y=0.02;
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.30,0.92),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x05080b,opacity:0.34,toneMapped:false}));
+  sh.rotation.x=-Math.PI/2;sh.position.y=0.024;
   g.add(sh);
   return {group:g,plane:plane,mat:mat,set:set,phase:Math.random()*6.28,dir:0,pose:0,facing:0,scale:1,h:H,art:isArt};
 }
