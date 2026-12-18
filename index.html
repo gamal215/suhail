@@ -1696,28 +1696,58 @@ function closeMainEnds(){
   {
     const fz=-126.95;                 /* وش البرج */
     collide(-8.6,8.6,-127.4,-126.6);
-    /* إطار اللوبي */
-    SOLID.box(0,2.05,fz+0.06,9.0,4.2,0.14,C(0x1b242c));
-    GLOWB.box(0,1.95,fz+0.14,7.4,3.4,0.05,C(0xffd0a0).multiplyScalar(0.42));
-    for(let k=-1;k<=1;k++) SOLID.box(k*2.45,1.95,fz+0.20,0.18,3.5,0.18,C(0x222d37));
-    /* جوه اللوبي: ريسبشن وعواميد وشريط ضلمة فوق */
-    SOLID.box(0,0.55,fz+0.24,3.2,1.10,0.06,C(0x4a3a28));
-    SOLID.box(0,1.14,fz+0.24,3.4,0.10,0.10,C(0x2f2418));
-    SOLID.box(-3.35,1.95,fz+0.24,0.26,3.2,0.08,C(0x2a343d));
-    SOLID.box(3.35,1.95,fz+0.24,0.26,3.2,0.08,C(0x2a343d));
-    SOLID.box(0,3.42,fz+0.24,7.2,0.42,0.06,C(0x2f3a44));
-    SOLID.box(0,1.35,fz+0.26,0.09,2.6,0.06,C(0x2a343d));
-    SOLID.box(0,0.18,fz+0.20,7.6,0.36,0.24,C(0x2a343d));
-    SOLID.box(0,3.70,fz+0.20,7.6,0.22,0.24,C(0x2a343d));
+    /* جوه اللوبي: حيطة ورا + أرضية وسقف = عمق */
+    SOLID.box(0,1.9,fz-1.00,7.6,3.9,0.20,C(0x7a6448));
+    SOLID.box(0,0.02,fz-0.50,7.6,0.06,1.00,C(0x3a3028));
+    SOLID.box(0,3.32,fz-0.50,7.6,0.14,1.00,C(0x4a3f34));
+    /* نور جوه */
+    GLOWB.box(0,1.95,fz-0.86,6.6,3.0,0.05,C(0xffe0b4).multiplyScalar(0.62));
+    GLOWB.box(0,2.85,fz-0.45,6.2,0.12,0.95,C(0xfff0d0).multiplyScalar(0.55));
+    GLOWB.box(-2.4,3.05,fz-0.45,0.7,0.10,0.5,C(0xfff0d0).multiplyScalar(0.6));
+    GLOWB.box(2.4,3.05,fz-0.45,0.7,0.10,0.5,C(0xfff0d0).multiplyScalar(0.6));
+    /* أثاث سيلويت */
+    SOLID.box(0.9,0.62,fz-0.42,2.6,1.24,0.45,C(0x1a130c));
+    SOLID.box(0.9,1.28,fz-0.42,2.8,0.10,0.55,C(0x120c07));
+    SOLID.box(-2.3,0.45,fz-0.40,0.75,0.90,0.60,C(0x2b2118));
+    SOLID.box(-2.3,0.94,fz-0.40,0.80,0.10,0.65,C(0x1a130c));
+    SOLID.cyl(-3.0,0.55,fz-0.62,0.28,1.10,C(0x24301f),8);
+    SOLID.box(-3.0,1.35,fz-0.62,0.75,0.70,0.70,C(0x2c3a26));
+    SOLID.box(3.1,0.62,fz-0.55,1.0,1.24,0.9,C(0x2a2118));
+    /* باب جوّه الحيطة اللي ورا بنور */
+    SOLID.box(-1.6,1.15,fz-0.92,1.05,2.10,0.12,C(0x1a130c));
+    GLOWB.box(-1.6,1.15,fz-0.82,0.85,1.85,0.04,C(0xffc078).multiplyScalar(0.7));
+    /* الزجاج: فيلم دافي شفاف (مش بلوك مسطح) */
+    const glass=new THREE.Mesh(new THREE.PlaneGeometry(7.5,3.5),
+      new THREE.MeshBasicMaterial({color:0xffd9a8,transparent:true,opacity:0.26,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));
+    glass.position.set(0,1.95,fz+0.10);scene.add(glass);
+    /* لمعة مايلة على الزجاج */
+    for(const rf of [[-1.6,0.30,0.055],[1.9,-0.22,0.035]]){
+      const st=new THREE.Mesh(new THREE.PlaneGeometry(0.28,3.6),
+        new THREE.MeshBasicMaterial({color:0xdfefff,transparent:true,opacity:rf[2],blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));
+      st.position.set(rf[0],1.95,fz+0.22);st.rotation.z=rf[1];scene.add(st);
+    }
+    /* إطار وقوائم وقدّام */
+    SOLID.box(0,4.14,fz+0.06,8.6,0.22,0.12,C(0x1b242c));
+    SOLID.box(0,-0.04,fz+0.06,8.6,0.22,0.12,C(0x1b242c));
+    SOLID.box(-4.20,2.05,fz+0.06,0.22,4.3,0.12,C(0x1b242c));
+    SOLID.box(4.20,2.05,fz+0.06,0.22,4.3,0.12,C(0x1b242c));
+    for(let k=-1;k<=1;k++) SOLID.box(k*2.45,1.95,fz+0.16,0.16,3.5,0.16,C(0x222d37));
+    SOLID.box(0,0.18,fz+0.16,7.6,0.36,0.22,C(0x2a343d));
+    SOLID.box(0,3.72,fz+0.16,7.6,0.22,0.22,C(0x2a343d));
     /* مظلة */
     SOLID.box(0,3.98,fz+1.30,9.6,0.24,2.8,C(0x1b242c));
     GLOWB.box(0,3.84,fz+1.30,9.0,0.06,2.5,C(0xffd9a0).multiplyScalar(0.40));
     for(const cx of [-4.4,4.4]) SOLID.box(cx,2.0,fz+2.5,0.28,4.0,0.28,C(0x2a343d));
-    /* لوحات مضيئة على الوش */
-    for(const pp of [[-6.9,0x7a4a86],[6.9,0x2f6f7a]]){
-      SOLID.box(pp[0],2.9,fz+0.06,2.2,2.4,0.10,C(0x161f27));
-      GLOWB.box(pp[0],2.9,fz+0.14,1.95,2.15,0.04,C(pp[1]).multiplyScalar(0.6));
-    }
+    /* لافتة المدخل */
+    SOLID.box(0,3.98,fz+2.80,4.8,0.72,0.10,C(0x141c22));
+    GLOWB.box(-1.35,3.98,fz+2.87,0.62,0.62,0.04,C(0xd94fd0).multiplyScalar(0.85));
+    SOLID.box(-1.35,3.98,fz+2.90,0.30,0.30,0.04,C(0x1b242c));
+    for(let k=0;k<3;k++) GLOWB.box(0.05+k*0.95,4.10,fz+2.87,0.72,0.13,0.04,C(0x39e2ff).multiplyScalar(0.75));
+    for(let k=0;k<2;k++) GLOWB.box(0.55+k*0.95,3.83,fz+2.87,0.72,0.13,0.04,C(0x39e2ff).multiplyScalar(0.55));
+    /* نجفة صغيرة جوه */
+    SOLID.box(0,3.10,fz-0.55,0.05,0.45,0.05,C(0x1a130c));
+    GLOWB.sphere(0,2.86,fz-0.55,0.16,C(0xfff0d0),6);
+    POOLS.push(BP({x:0,z:fz-0.35,r:1.8,color:0xffd9a0,dim:0.30}));
     POOLS.push(BP({x:0,z:fz+2.6,r:6.0,color:0xffd0a0,dim:0.24}));
     addLamp(-5.05,-124.6,-1); addLamp(5.05,-119.6,1);
     addBin(-4.9,-125.6); addPlanter(5.2,-124.2); addClutter(-5.4,-121.5);
