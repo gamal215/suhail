@@ -39,12 +39,17 @@ body.playing #hint{animation:fadeout 6s forwards}
 #talk:active{transform:translateX(-50%) scale(.96)}
 
 #dlg{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));display:none;
+  animation:dlgin .18s ease-out;
   padding:15px 16px 13px;border-radius:16px;border:1px solid rgba(120,190,220,.30);
   background:linear-gradient(180deg,rgba(10,18,26,.93),rgba(6,10,16,.96));
   box-shadow:0 10px 40px rgba(0,0,0,.6);backdrop-filter:blur(8px)}
 #dlgName{display:inline-block;font-size:13px;font-weight:900;color:#5ee6ff;letter-spacing:.02em;margin-bottom:9px;padding:3px 11px;border-radius:999px;background:rgba(57,226,255,.13);border:1px solid rgba(57,226,255,.32)}
 #dlgText{font-size:17px;line-height:1.95;color:#eef4f9;min-height:68px;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-#dlgHint{margin-top:10px;font-size:11px;color:#8fa6b8;text-align:left;letter-spacing:.02em}
+#dlgFoot{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#dlgHint{font-size:11px;color:#8fa6b8;letter-spacing:.02em}
+#dlgMore{font-size:18px;line-height:1;color:#5ee6ff;opacity:0;transform:translateY(-2px);transition:opacity .15s}
+#dlgMore.on{opacity:1;animation:bob .9s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
 
 #intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at 50% 35%,rgba(12,26,36,.72),rgba(3,5,10,.94));
@@ -80,6 +85,8 @@ body.playing #hint{animation:fadeout 6s forwards}
 #nogl h2{font-size:20px;color:#ff8fb4;margin:0}
 #nogl p{font-size:14px;line-height:1.8;color:#9fb3c2;margin:0;max-width:320px}
 
+@keyframes dlgin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
 </style>
 </head>
 <body>
@@ -96,7 +103,7 @@ body.playing #hint{animation:fadeout 6s forwards}
   <div id="dlg">
     <div id="dlgName"></div>
     <div id="dlgText"></div>
-    <div id="dlgHint">المس الشاشة تكمل</div>
+    <div id="dlgFoot"><span id="dlgHint">المس الشاشة تكمل</span><span id="dlgMore">▾</span></div>
   </div>
   <div id="intro">
     <div class="card">
@@ -1898,6 +1905,11 @@ const DIALOGUE=[
 let dlgState=null;
 function openDialogue(d){
   dlgState={d:d,i:0,typing:true,shown:0};
+  if(NOOR){
+    const nx=NOOR.group.position.x,nz=NOOR.group.position.z;
+    CAM.focusYaw=Math.atan2(PLAYER.pos.x-nx,PLAYER.pos.z-nz)+0.5;
+    CAM.dist=5.6;CAM.pitch=0.14;
+  }
   dlg.style.display='block';
   dlgName.textContent=d.who;
   typeLine();
@@ -1905,6 +1917,8 @@ function openDialogue(d){
 function typeLine(){
   const line=dlgState.d.lines[dlgState.i];
   dlgState.shown=0;dlgState.typing=true;
+  var h0=qs('#dlgHint');if(h0)h0.textContent='المس الشاشة تكمل';
+  var mo0=qs('#dlgMore');if(mo0)mo0.classList.remove('on');
   dlgText.textContent='';
   clearInterval(dlgState.timer);
   dlgState.timer=setInterval(()=>{
@@ -1913,6 +1927,8 @@ function typeLine(){
     if(dlgState.shown>=line.length){
       dlgState.typing=false;
       clearInterval(dlgState.timer);
+      var h=qs('#dlgHint');if(h)h.textContent='المس للجملة الجاية';
+      var mo=qs('#dlgMore');if(mo)mo.classList.add('on');
     }
   },18);
 }
@@ -1929,7 +1945,8 @@ dlg.addEventListener('pointerdown',(e)=>{
   if(dlgState.i>=dlgState.d.lines.length){closeDialogue();}
   else typeLine();
 });
-function closeDialogue(){dlg.style.display='none';if(dlgState)clearInterval(dlgState.timer);dlgState=null;}
+function closeDialogue(){dlg.style.display='none';if(dlgState)clearInterval(dlgState.timer);dlgState=null;
+  CAM.focusYaw=null;CAM.dist=7.0;CAM.pitch=0.20;}
 
 /* ---------- proximity ---------- */
 let nearNoor=false;
@@ -1994,6 +2011,11 @@ function tick(now){
   keyboardInput();
   updatePlayer(dt);
   updateNPCs(dt);
+  if(CAM.focusYaw!==null&&CAM.focusYaw!==undefined){
+    let dy=((CAM.focusYaw-CAM.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+    CAM.yaw+=dy*Math.min(1,dt*7);
+    if(Math.abs(dy)<0.004){CAM.yaw=CAM.focusYaw;CAM.focusYaw=null;}
+  }
   updateCamera(dt,false);
   updateKerb();
   updateRain(dt);
