@@ -905,6 +905,17 @@ Builder.prototype.ell=function(cx,cy,cz,rx,ry,rz,col,seg){
   g.dispose();
 };
 
+Builder.prototype.cap=function(cx,cy,cz,rx,ry,rz,col,seg){
+  seg=seg||12;
+  const g=new THREE.SphereGeometry(1,seg,8,0,Math.PI*2,0,Math.PI*0.60);
+  g.scale(rx,ry,rz);g.translate(cx,cy,cz);
+  const pos=g.attributes.position,nor=g.attributes.normal;
+  for(let i=0;i<pos.count;i++){
+    this._v(pos.getX(i),pos.getY(i),pos.getZ(i),nor.getX(i),nor.getY(i),nor.getZ(i),col);
+  }
+  g.dispose();
+};
+
 const CHAR_MAT=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:RAMP});
 const OUTLINE_MAT=new THREE.MeshBasicMaterial({color:0x05080c,side:THREE.BackSide});
 
@@ -950,7 +961,7 @@ function buildVariant(p){
   hb.box(0,1.523,0.095,0.15,0.045,0.05,skinD);
   hb.box(-0.055,1.617,0.126,0.036,0.050,0.022,C(0x0e1116));
   hb.box(0.055,1.617,0.126,0.036,0.050,0.022,C(0x0e1116));
-  hb.ell(0,1.648,-0.022,0.143,0.146,0.142,hair,12);
+  hb.cap(0,1.585,-0.020,0.148,0.190,0.150,hair,14);
   const hs=p.hairStyle;
   if(hs===0){
     hb.box(0,1.678,0.098,0.255,0.085,0.075,hair);
@@ -1000,6 +1011,7 @@ function makeChar(v,opts){
   const torso=new THREE.Mesh(v.torso,CHAR_MAT);
   const outline=new THREE.Mesh(v.outline,OUTLINE_MAT);
   const head=new THREE.Mesh(v.head,CHAR_MAT);
+  head.scale.setScalar(1.2);head.position.y=1.60*(1-1.2);
   body.add(torso,outline,head);
   g.add(body);
   const armL=new THREE.Mesh(v.arm,CHAR_MAT);armL.position.set(0.225,1.36,0);
@@ -1357,7 +1369,7 @@ function makeRain(){
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const m=new THREE.PointsMaterial({color:0x9fc4dc,size:0.06,transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const m=new THREE.PointsMaterial({color:0x9fc4dc,size:0.024,transparent:true,opacity:0.30,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   rain=new THREE.Points(g,m);
   rain.frustumCulled=false;
   scene.add(rain);
