@@ -696,7 +696,7 @@ function addBuilding(side,z,w,d,h,baseCol){
   for(let f=0;f<floors;f++){
     const fy=5.0+f*floorH;
     if(fy>h-1.3) break;
-    SOLID.box(F(0.06),fy-0.5,cz,0.12,0.16,w-0.6,base.clone().multiplyScalar(1.22));
+    SOLID.box(F(0.07),fy-0.5,cz,0.24,0.18,w-0.6,base.clone().multiplyScalar(1.55));
     /* أعمدة ناتئة بين الشبابيك: بتقري الواجهة من بعيد */
     for(let c3=0;c3<=cols;c3++){
       const pz=zStart-1.075+c3*2.15;
@@ -865,6 +865,9 @@ function buildGround(){
   for(let i=-3;i<=3;i++){
     GLOWB.planeY(i*1.1,0.026,-26.4,0.6,3.4,C(0xc9d4d8).multiplyScalar(0.6));
     GLOWB.planeY(i*1.1,0.026,-33.6,0.6,3.4,C(0xc9d4d8).multiplyScalar(0.6));
+    /* عبور قريب من الكاميرا عشان الأرض متبقاش فاضية */
+    GLOWB.planeY(i*1.1,0.026,14.2,0.6,3.4,C(0xc9d4d8).multiplyScalar(0.55));
+    GLOWB.planeY(i*1.1,0.026,21.6,0.6,3.4,C(0xc9d4d8).multiplyScalar(0.55));
   }
   roadDetail();
 }
