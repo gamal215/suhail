@@ -403,6 +403,14 @@ function collide(x0,x1,z0,z1){COLLIDERS.push({x0:x0,x1:x1,z0:z0,z1:z1});}
 
 const SOLID=new Builder();
 const KERB=new Builder();
+const AWN=new Builder();
+const AWN_SPANS=[];
+/* مجسمات معلّقة صغيرة بتتلاشى لما الكاميرا تقرب منها (layer 3 = near-fade) */
+const FADE_ITEMS=[];
+function registerFade(mesh,mat,pts){
+  mesh.layers.enable(3);
+  FADE_ITEMS.push({mesh:mesh,mat:mat,pts:pts});
+}
 const GLOWB=new Builder();
 const FAR=new Builder();
 const SIGN_GROUP=new THREE.Group();
@@ -540,6 +548,7 @@ function addBuilding(side,z,w,d,h,baseCol){
 
   /* awning: سطح مائل على عمودين */
   if(!(typeof params!=='undefined'&&params.has('noawning'))&&Math.random()<0.6){
+    AWN_SPANS.push({side:s,z:cz});
     const aw1=C(Math.random()<0.5?0x6e2430:0x1d403e);
     const aw2=aw1.clone().multiplyScalar(1.34);
     const awU=aw1.clone().multiplyScalar(0.5);
@@ -548,11 +557,11 @@ function addBuilding(side,z,w,d,h,baseCol){
     for(let k=0;k<3;k++){
       const off=0.62+k*0.46, ay=4.64-k*0.17;
       for(let i=0;i<stripes;i++){
-        SOLID.box(F(off),ay,cz-shopW/2+sw*(i+0.5),0.48,0.085,sw*0.97,i%2?aw1:aw2);
+        AWN.box(F(off),ay,cz-shopW/2+sw*(i+0.5),0.48,0.085,sw*0.97,i%2?aw1:aw2);
       }
     }
     /* valance على الحرف الخارجي */
-    SOLID.box(F(2.02),4.05,cz,0.09,0.38,shopW,awU);
+    AWN.box(F(2.02),4.05,cz,0.09,0.38,shopW,awU);
     /* عمودين بينزلوا على الرصيف */
     for(const sgn of [-1,1]){
       SOLID.cyl(F(1.95),2.02,cz+sgn*(shopW/2-0.5),0.05,4.02,C(0x1a2026),6);
@@ -894,14 +903,25 @@ function buildCity(){
     }
     const lg=new THREE.BufferGeometry();
     lg.setAttribute('position',new THREE.Float32BufferAttribute(lp2,3));
-    scene.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:0x10161c,transparent:true,opacity:0.9})));
+    const lmat=new THREE.LineBasicMaterial({color:0x10161c,transparent:true,opacity:0.9});
+    const lm=new THREE.Line(lg,lmat);
+    scene.add(lm);
+    const LB=new Builder(true);
+    const lpts=[];
     for(let k=1;k<seg;k++){
       if(Math.random()<0.5) continue;
       const t=k/seg;
       const cxx=lerp(-7.5,7.5,t), cyy=ly-Math.sin(t*Math.PI)*0.6, czz=lz+Math.sin(t*Math.PI)*0.5;
       const cl=pick([0xd8d2c4,0x7fa8c9,0xc94f6d,0xd8cf9a,0x8a6fc9,0xe6e2d6]);
-      SOLID.box(cxx,cyy-0.42,czz,rnd(0.42,0.78),rnd(0.62,1.0),0.045,C(cl));
+      LB.box(cxx,cyy-0.42,czz,rnd(0.42,0.78),rnd(0.62,1.0),0.045,C(cl));
+      lpts.push({x:cxx,y:cyy-0.42,z:czz});
     }
+    const LB_MAT=MAT_SOLID.clone();
+    LB_MAT.transparent=true;LB_MAT.opacity=0.9;
+    const lbm=LB.mesh(LB_MAT);
+    scene.add(lbm);
+    registerFade(lm,lmat,lpts.length?lpts:[{x:0,y:ly,z:lz}]);
+    registerFade(lbm,LB_MAT,lpts.length?lpts:[{x:0,y:ly,z:lz}]);
   }
 
   /* كراكيب على الرصيف */
@@ -964,6 +984,11 @@ function buildCity(){
   KERB_MAT.opacity=1;
   const km=KERB.mesh(KERB_MAT);km.name='kerb';km.renderOrder=1;scene.add(km);
 
+  AWN_MAT=MAT_SOLID.clone();
+  AWN_MAT.transparent=true;AWN_MAT.opacity=1;AWN_MAT.depthWrite=true;
+  const am=AWN.mesh(AWN_MAT);am.name='awning';scene.add(am);
+  registerFade(am,AWN_MAT,AWN_SPANS.map(function(a){return {x:a.side*6.4,y:4.4,z:a.z};}));
+
   const sm=SOLID.mesh(MAT_SOLID);sm.name='solid';scene.add(sm);
   const gm2=GLOWB.mesh(MAT_GLOW);gm2.name='glowb';scene.add(gm2);
   const fm=FAR.mesh(MAT_DARK);fm.name='far';scene.add(fm);
@@ -1003,7 +1028,7 @@ function buildLightFX(){
 
 }
 
-let KERB_MAT=null;
+let KERB_MAT=null, AWN_MAT=null;
 /* خط الرصيف يتلاشى لما الكاميرا تقرب منه أقل من ٢م */
 function updateKerb(){
   if(!KERB_MAT) return;
@@ -1012,6 +1037,22 @@ function updateKerb(){
   const d=Math.hypot(dx,dy);
   KERB_MAT.opacity=clamp((d-2.0)/1.5,0,1);
   KERB_MAT.visible=KERB_MAT.opacity>0.02;
+  /* كل المجسمات المعلّقة: شفافية ٠.٢٥ جوه ١.٨م من الكاميرا */
+  const cp=camera.position;
+  for(let i=0;i<FADE_ITEMS.length;i++){
+    const it=FADE_ITEMS[i];
+    let dmin=1e9;
+    for(let k=0;k<it.pts.length;k++){
+      const q=it.pts[k];
+      const dx=cp.x-q.x,dy=cp.y-q.y,dz=cp.z-q.z;
+      const dd=dx*dx+dy*dy+dz*dz;
+      if(dd<dmin) dmin=dd;
+    }
+    const near=Math.sqrt(dmin)<1.8;
+    const target=near?0.25:1;
+    it.mat.opacity+=(target-it.mat.opacity)*0.16;
+    it.mat.visible=it.mat.opacity>0.06;
+  }
 }
 
 let REFLTEST=false;
