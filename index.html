@@ -1123,6 +1123,12 @@ function buildCity(){
 
   streetLife();
 
+  /* حاجات على حرف الرصيف قريب من الكاميرا */
+  addPlanter(-5.0,16.5); addBin(5.0,14.0); addBench(-5.0,9.0);
+  addBollard(5.0,4.5); addBollard(5.0,8.5); addClutter(-5.0,2.0);
+  addPlanter(5.0,-2.5); addBin(-5.0,-6.0); addBench(5.0,-11.0);
+  addPlanter(-5.0,22.0); addBollard(-5.0,27.0); addBin(5.0,26.0);
+
   /* deeper blocks for skyline depth */
   for(const side of [-1,1]){
     for(let z=74;z>-140;z-=rnd(15,24)){
