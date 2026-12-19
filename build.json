@@ -1,0 +1,9 @@
+{
+  "name": "سُهيل — حَيّ في مدينة ما بتنام",
+  "build": 2,
+  "date": "2026-12-19",
+  "index_bytes": 1776137,
+  "live": "https://gamal215.github.io/suhail/",
+  "what": "٣ شخصيات جديدة (مروة، حمادة، عم سيد) + جُمل حوار زيادة + صوت مدينة مولّد في المتصفح",
+  "base": "source/index.before.html + patch1.py + patch2.py + stamp.py"
+}
