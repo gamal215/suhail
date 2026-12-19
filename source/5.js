@@ -342,6 +342,8 @@ function updatePlayer(dt){
   const mag=Math.min(1,mv.length());
   const moving=mag>0.08;
   if(moving){
+    SFX.stepAcc+=dt;
+    if(SFX.stepAcc>0.42){SFX.stepAcc=0;sfxStep();}
     mv.normalize();
     const target=Math.atan2(mv.x,mv.z);
     let d=target-PLAYER.angle;
