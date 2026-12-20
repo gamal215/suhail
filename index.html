@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- سُهيل · build 7 · 2026-12-20 -->
+<!-- سُهيل · build 8 · 2026-12-20 -->
+
 
 
 <html lang="ar" dir="rtl">
@@ -2415,20 +2416,17 @@ function makeCharSprite(pal,artSet){
   const isArt=!!artSet;
   const set=artSet||buildSpriteSet(pal);
   const H=isArt?ART_H:SPRITE_H, W=isArt?ART_W:SPRITE_W;
-  const mat=new THREE.MeshBasicMaterial({map:set.tex[0][0],transparent:false,alphaTest:0.45,side:THREE.DoubleSide,toneMapped:false,color:0xffffff});
+  const mat=new THREE.MeshBasicMaterial({map:set.tex[0][0],transparent:false,alphaTest:0.45,side:THREE.DoubleSide,toneMapped:false,color:(isArt?0xffffff:0xf2f4f8)});
   const geo=new THREE.PlaneGeometry(W,H);
   const plane=new THREE.Mesh(geo,mat);
   plane.position.y=H*0.5-0.03;
   const g=new THREE.Group();
   g.add(plane);
-  let rim=null;
-  if(isArt){
-    const rm=new THREE.MeshBasicMaterial({map:set.tex[0][0],color:0x05080c,transparent:true,alphaTest:0.42,side:THREE.DoubleSide,toneMapped:false,depthWrite:false});
-    rim=new THREE.Mesh(new THREE.PlaneGeometry(W*1.045,H*1.045),rm);
-    rim.position.set(0,0,-0.02);
-    rim.renderOrder=-1;
-    plane.add(rim);
-  }
+  const rm=new THREE.MeshBasicMaterial({map:set.tex[0][0],color:0x07090f,transparent:true,alphaTest:0.42,side:THREE.DoubleSide,toneMapped:false,depthWrite:false});
+  const rim=new THREE.Mesh(new THREE.PlaneGeometry(W*1.07,H*1.07),rm);
+  rim.position.set(0,0,-0.02);
+  rim.renderOrder=-1;
+  plane.add(rim);
   /* soft blob shadow: outer spread + tight contact core so he sits on the ground */
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.92,1.26),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x000000,opacity:0.8,toneMapped:false}));
   sh.rotation.x=-Math.PI/2;sh.position.y=0.026;

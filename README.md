@@ -1,7 +1,7 @@
 # سُهيل — حَيّ في مدينة ما بتنام
 
 لعبة مدينة أنمي أوفلاين، ملف HTML واحد، بتشتغل من غير نت.
-**لايف:** https://gamal215.github.io/suhail/ · **البناء الحالي: 7** (شوفي `build.json`).
+**لايف:** https://gamal215.github.io/suhail/ · **البناء الحالي: 8** (شوفي `build.json`).
 
 ## من إيه لإيه
 
@@ -30,6 +30,7 @@ patch -p1 < patches/0003-streets-camera-outline.diff   # الشوارع مفتو
 patch -p1 < patches/0004-hero-shadow.diff              # ظل بيضاوي تحت رجلين البطل
 python3 patch5.py                                     # البطل الجديد: ٦ فريمات مشي + تعبيرات (الصور في art/hero4)
 python3 patch6.py                                     # عينين باينة + فم متحرك + تحميل كسول للجانب + هوك dlg=N (art/hero5)
+python3 patch8.py                                     # خط خارجي موحّد لكل الشخصيات (نفس سُمك البطل)
 python3 patch7.py                                     # حوار فوق كتف البطل (3.9) + HUD مش مقصوص + هوكات mouth=1 و side=K
 python3 stamp.py 3     # رقم البناء (غيّره كل رفعة) + حدّث build.json
 node -e "const fs=require('fs');const s=fs.readFileSync('index.html','utf8');[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((x,i)=>{try{new Function(x[1])}catch(e){console.log('ERR script',i,e.message)}})"
