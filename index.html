@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- سُهيل · build 11 · 2026-12-20 -->
+<!-- سُهيل · build 12 · 2026-12-20 -->
+
+
+
 
 
 
@@ -287,7 +290,8 @@ function radialTex(size){
   const g=x.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
   g.addColorStop(0,'rgba(255,255,255,1)');
   g.addColorStop(0.22,'rgba(255,255,255,0.62)');
-  g.addColorStop(0.55,'rgba(255,255,255,0.16)');
+  g.addColorStop(0.45,'rgba(255,255,255,0.20)');
+  g.addColorStop(0.72,'rgba(255,255,255,0.06)');
   g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle=g;x.fillRect(0,0,size,size);
   return texFrom(c);
@@ -3161,9 +3165,14 @@ function openDialogue(d,who){
     const face=Math.atan2(ax,az);
     PLAYER.ch.facing=face;
     if(dlgWho.facing!==undefined&&dlgWho!==PLAYER.ch) dlgWho.facing=Math.atan2(-ax,-az);
-    CAM.focusYaw=face+Math.PI+0.42;
-    CAM.dist=3.9;CAM.pitch=0.12;
-    CAM.focus=new THREE.Vector3(PLAYER.pos.x+ax*0.42,1.42,PLAYER.pos.z+az*0.42);
+    /* فوق كتف البطل: القريب على تلث الكادر، والبعيد في النص-اليمين */
+    const ryaw=face+Math.PI+0.5;
+    const rgx=-Math.cos(ryaw),rgz=Math.sin(ryaw);   /* اتجاه يمين الشاشة */
+    CAM.focusYaw=ryaw;
+    CAM.dist=4.2;CAM.pitch=0.12;
+    CAM.focus=new THREE.Vector3(
+      PLAYER.pos.x+ax*0.34-rgx*0.22,1.42,
+      PLAYER.pos.z+az*0.34-rgz*0.22);
   }
   dlg.style.display='block';
   dlgName.textContent=d.who;
