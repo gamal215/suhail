@@ -506,6 +506,13 @@ async function boot(){
   }
   if(params.has('auto')){AUTO=true;INPUT.y=1;}
   if(params.has('talk')){openDialogue(DIALOGUE[0]);}
+  if(params.has('dlg')){
+    const di=parseInt(params.get('dlg'),10)||0;
+    const d0=DIALOGUE[di]||DIALOGUE[0];
+    let who0=null;
+    try{ who0=(STANDERS||[]).find(function(o){return o&&o.dlg===di;})||null; }catch(e){}
+    openDialogue(d0,who0);
+  }
   if(params.has('snd')){AUDIO.on=true;if(sndBtn)sndBtn.classList.add('on');sfxSetOn(true);}
   if(params.has('dbg')){
     window.CAMDBG={want:-1,hit:''};

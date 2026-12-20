@@ -3,12 +3,7 @@
 import json, re, sys, os
 P='index.html'
 s=open(P,encoding='utf-8').read()
-import base64,glob
-U={}
-for f in glob.glob('art/hero4/*.png'):
-    k=os.path.basename(f)[:-4]
-    U[k]='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()
-assert len(U)==21, len(U)
+U=json.load(open('/tmp/hero4_uris.json'))
 
 hero={
  "front":{"idle":U['face0'],"walk":U['front0'],"frames":[U['front%d'%i] for i in range(6)],

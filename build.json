@@ -1,9 +1,9 @@
 {
   "name": "سُهيل — حَيّ في مدينة ما بتنام",
-  "build": 5,
+  "build": 6,
   "date": "2026-12-20",
-  "index_bytes": 1959013,
+  "index_bytes": 2067513,
   "live": "https://gamal215.github.io/suhail/",
-  "what": "البطل الجديد: نسب أنمي، إيدين مرسومة، ٦ فريمات مشي حقيقية في كل اتجاه، و٣ تعبيرات وش (عادي/بيتكلم/مبتسم) + خط تحديد",
-  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + patch5.py (art/hero4) + stamp.py"
+  "what": "عينين البطل باينة (الغرة اترفعت)، فم بيتحرك على فريمين وقت الحوار، تحميل كسول لفريمات الجانب، وهوك dlg=N للحوار",
+  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + patch5.py + patch6.py (art/hero4, art/hero5) + stamp.py"
 }

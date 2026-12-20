@@ -56,8 +56,11 @@ function animateChar(ch,dt,moving,speed,camYaw){
   ch.facing=ch.facing===undefined?0:ch.facing;
   let d=spriteDirF(ch.facing,camYaw);
   ch.dir=d;
+  if(ch.set.lazy&&ch.set.lazy[d]&&ch.set.key) ensureLazy(ch.set.key,d);
   let tex=ch.set.tex[d][pose]||ch.set.tex[d][0];
-  if(!moving&&d===0&&ch.set.talk&&typeof dlgWho!=='undefined'&&dlgWho===ch) tex=ch.set.talk;
+  if(!moving&&d===0&&ch.set.talk&&typeof dlgWho!=='undefined'&&dlgWho===ch){
+    tex=(ch.set.talk2&&(Math.floor(ch.phase*7)%2))?ch.set.talk2:ch.set.talk;
+  }
   if(ch.mat.map!==tex){ch.mat.map=tex;}
   if(ch.rim&&ch.rim.material.map!==tex) ch.rim.material.map=tex;
   ch.plane.rotation.y=camYaw;

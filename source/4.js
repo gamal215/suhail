@@ -231,8 +231,10 @@ async function loadSpriteArt(key){
   if(!a) return null;
   const dirs=['front','back','side'];
   const set={tex:[[],[],[]],art:true};
+  set.key=key;set.lazy=[false,false,false];
   for(let d=0;d<3;d++){
     const src=a[dirs[d]];
+    if(src.lazy){set.lazy[d]=true;set.tex[d][0]=set.tex[0][0]||null;continue;}
     const idle=await loadArtImage(src.idle);
     set.tex[d][0]=artTex(idle,false);
     if(src.frames&&src.frames.length){
@@ -249,9 +251,28 @@ async function loadSpriteArt(key){
     }
   }
   if(a.front&&a.front.talk){ set.talk=artTex(await loadArtImage(a.front.talk),false); }
+  if(a.front&&a.front.talk2){ set.talk2=artTex(await loadArtImage(a.front.talk2),false); }
   if(a.front&&a.front.smile){ set.smile=artTex(await loadArtImage(a.front.smile),false); }
   ART_TEX[key]=set;
   return set;
+}
+
+function ensureLazy(key,d){
+  const a=(typeof ART!=='undefined')?ART[key]:null,set=ART_TEX[key];
+  if(!a||!set||!set.lazy||!set.lazy[d]) return;
+  set.lazy[d]=false;
+  const src=a[['front','back','side'][d]];
+  if(!src) return;
+  (async()=>{
+    const idle=await loadArtImage(src.idle);
+    set.tex[d][0]=artTex(idle,false);
+    if(src.frames&&src.frames.length){
+      for(let i=0;i<src.frames.length;i++){
+        const im=(src.frames[i]===src.idle)?idle:await loadArtImage(src.frames[i]);
+        set.tex[d][1+i]=artTex(im,false);
+      }
+    }
+  })().catch(function(){});
 }
 
 const SPRITE_H=2.06, SPRITE_W=SPRITE_H*SPR_W/SPR_H;
