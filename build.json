@@ -1,9 +1,9 @@
 {
   "name": "سُهيل — حَيّ في مدينة ما بتنام",
-  "build": 6,
+  "build": 7,
   "date": "2026-12-20",
-  "index_bytes": 2067513,
+  "index_bytes": 2069018,
   "live": "https://gamal215.github.io/suhail/",
-  "what": "عينين البطل باينة (الغرة اترفعت)، فم بيتحرك على فريمين وقت الحوار، تحميل كسول لفريمات الجانب، وهوك dlg=N للحوار",
-  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + patch5.py + patch6.py (art/hero4, art/hero5) + stamp.py"
+  "what": "حوار فوق كتف البطل: كاميرا 3.9 هدفها بين البطل والـNPC، البطل ضهره شوية للكاميرا ووشه للـNPC، والـNPC في الكادر. الـHUD مش مقصوص، نص «المس للمتابعة/الجملة التالية»، هوكين للتصوير mouth=1 و side=K، وإصلاح هوك dlg=N",
+  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + patch5.py + patch6.py + patch7.py (art/hero4, art/hero5) + stamp.py"
 }

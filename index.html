@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- سُهيل · build 6 · 2026-12-20 -->
+<!-- سُهيل · build 7 · 2026-12-20 -->
+
 
 <html lang="ar" dir="rtl">
 <head>
@@ -22,9 +23,10 @@ html,body{height:100%;overflow:hidden;background:#04060e;color:#eef2f7;
   text-shadow:0 0 18px rgba(248,80,128,.55),0 2px 0 #05080c}
 #brand span{display:block;margin-top:6px;font-size:11px;color:#9fb2c2;letter-spacing:.02em}
 
-#hint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  font-size:11px;color:#a9bccb;background:rgba(8,14,20,.5);border:1px solid rgba(120,160,190,.18);
-  padding:6px 12px;border-radius:999px;white-space:nowrap;backdrop-filter:blur(4px)}
+#hint{position:absolute;top:calc(78px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  font-size:11px;color:#a9bccb;background:rgba(8,14,20,.55);border:1px solid rgba(120,160,190,.18);
+  padding:6px 12px;border-radius:13px;white-space:normal;width:max-content;max-width:calc(100vw - 48px);
+  text-align:center;line-height:1.6;backdrop-filter:blur(4px)}
 body.playing #hint{animation:fadeout 6s forwards}
 @keyframes fadeout{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
 
@@ -120,7 +122,7 @@ body.playing #hint{animation:fadeout 6s forwards}
   <div id="dlg">
     <div id="dlgName"></div>
     <div id="dlgText"></div>
-    <div id="dlgFoot"><span id="dlgHint">المس الشاشة تكمل</span><span id="dlgMore">▾</span></div>
+    <div id="dlgFoot"><span id="dlgHint">المس للمتابعة</span><span id="dlgMore">▾</span></div>
   </div>
   <div id="intro">
     <div class="card">
@@ -2499,6 +2501,7 @@ const FOLK=[
 
 function makeChar(pal){ return makeCharSprite(pal); }
 
+let MOUTH_TEST=false,FRAME_FORCE=-1;
 function animateChar(ch,dt,moving,speed,camYaw){
   ch.phase+=(moving?dt*(speed*2.0):dt*1.0);
   const nfr=(ch.set&&ch.set.frames)||0;
@@ -2509,7 +2512,8 @@ function animateChar(ch,dt,moving,speed,camYaw){
   ch.dir=d;
   if(ch.set.lazy&&ch.set.lazy[d]&&ch.set.key) ensureLazy(ch.set.key,d);
   let tex=ch.set.tex[d][pose]||ch.set.tex[d][0];
-  if(!moving&&d===0&&ch.set.talk&&typeof dlgWho!=='undefined'&&dlgWho===ch){
+  if(FRAME_FORCE>=0&&ch===PLAYER.ch&&ch.set&&ch.set.tex){ tex=ch.set.tex[d][1+FRAME_FORCE]||tex; }
+  if(!moving&&d===0&&ch.set.talk&&((typeof dlgWho!=='undefined'&&dlgWho===ch)||(MOUTH_TEST&&ch===PLAYER.ch))){
     tex=(ch.set.talk2&&(Math.floor(ch.phase*7)%2))?ch.set.talk2:ch.set.talk;
   }
   if(ch.mat.map!==tex){ch.mat.map=tex;}
@@ -2747,7 +2751,8 @@ function buildCamOccluders(){
 }
 
 function updateCamera(dt,immediate){
-  const tx=PLAYER.pos.x,ty=1.55,tz=PLAYER.pos.z;
+  const _fc=CAM.focus;
+  const tx=_fc?_fc.x:PLAYER.pos.x,ty=_fc?_fc.y:1.55,tz=_fc?_fc.z:PLAYER.pos.z;
   const cy=Math.cos(CAM.pitch),sy=Math.sin(CAM.pitch);
   const dir=new THREE.Vector3(Math.sin(CAM.yaw)*cy,sy,Math.cos(CAM.yaw)*cy).normalize();
   _cv1.set(tx,ty,tz);
@@ -3135,8 +3140,13 @@ function openDialogue(d,who){
   dlgWho=who||NOOR||null;
   if(dlgWho){
     const nx=dlgWho.group.position.x,nz=dlgWho.group.position.z;
-    CAM.focusYaw=Math.atan2(PLAYER.pos.x-nx,PLAYER.pos.z-nz)+0.5;
-    CAM.dist=4.8;CAM.pitch=0.12;
+    const ax=nx-PLAYER.pos.x,az=nz-PLAYER.pos.z;
+    const face=Math.atan2(ax,az);
+    PLAYER.ch.facing=face;
+    if(dlgWho.facing!==undefined&&dlgWho!==PLAYER.ch) dlgWho.facing=Math.atan2(-ax,-az);
+    CAM.focusYaw=face+Math.PI+0.42;
+    CAM.dist=3.9;CAM.pitch=0.12;
+    CAM.focus=new THREE.Vector3(PLAYER.pos.x+ax*0.42,1.42,PLAYER.pos.z+az*0.42);
   }
   dlg.style.display='block';
   dlgName.textContent=d.who;
@@ -3146,7 +3156,7 @@ function typeLine(){
   sfxTap();
   const line=dlgState.d.lines[dlgState.i];
   dlgState.shown=0;dlgState.typing=true;
-  var h0=qs('#dlgHint');if(h0)h0.textContent='المس الشاشة تكمل';
+  var h0=qs('#dlgHint');if(h0)h0.textContent='المس للمتابعة';
   playLine(line);
   var mo0=qs('#dlgMore');if(mo0)mo0.classList.remove('on');
   dlgText.textContent='';
@@ -3157,7 +3167,7 @@ function typeLine(){
     if(dlgState.shown>=line.length){
       dlgState.typing=false;
       clearInterval(dlgState.timer);
-      var h=qs('#dlgHint');if(h)h.textContent='المس للجملة الجاية';
+      var h=qs('#dlgHint');if(h)h.textContent='المس للجملة التالية';
       var mo=qs('#dlgMore');if(mo)mo.classList.add('on');
     }
   },18);
@@ -3176,7 +3186,7 @@ dlg.addEventListener('pointerdown',(e)=>{
   else typeLine();
 });
 function closeDialogue(){dlg.style.display='none';if(dlgState)clearInterval(dlgState.timer);dlgState=null;
-  CAM.focusYaw=null;CAM.dist=7.0;CAM.pitch=0.20;dlgWho=null;}
+  CAM.focusYaw=null;CAM.dist=7.0;CAM.pitch=0.20;dlgWho=null;CAM.focus=null;MOUTH_TEST=false;FRAME_FORCE=-1;}
 
 /* ---------- proximity ---------- */
 let nearWho=null;
@@ -3357,8 +3367,27 @@ async function boot(){
     const di=parseInt(params.get('dlg'),10)||0;
     const d0=DIALOGUE[di]||DIALOGUE[0];
     let who0=null;
-    try{ who0=(STANDERS||[]).find(function(o){return o&&o.dlg===di;})||null; }catch(e){}
+    try{ who0=(NPCS||[]).find(function(o){return o&&o.dlg===d0&&o.stand;})||(NPCS||[]).find(function(o){return o&&o.dlg===d0;})||null; }catch(e){}
+    if(who0&&who0.group){
+      const wf=who0.facing||0;
+      PLAYER.pos.x=who0.group.position.x+Math.sin(wf)*1.75;
+      PLAYER.pos.z=who0.group.position.z+Math.cos(wf)*1.75;
+    }
     openDialogue(d0,who0);
+  }
+  if(params.has('mouth')){
+    MOUTH_TEST=true;CAM.focus=null;CAM.dist=3.9;CAM.pitch=0.05;CAM.yaw=Math.PI;
+    PLAYER.ch.facing=Math.PI;
+    const mh=document.getElementById('dlgHint');if(mh)mh.textContent='';
+    const md=document.getElementById('dlg');if(md)md.style.display='none';
+  }
+  if(params.has('side')){
+    const sv=params.get('side');
+    CAM.focus=null;CAM.dist=3.6;CAM.pitch=0.05;CAM.yaw=Math.PI/2;
+    PLAYER.ch.facing=0;
+    FRAME_FORCE=(sv==='idle'||sv===''||sv==='s')?-1:(parseInt(sv,10)||0);
+    const sd=document.getElementById('dlg');if(sd)sd.style.display='none';
+    const sh=document.getElementById('hint');if(sh)sh.style.display='none';
   }
   if(params.has('snd')){AUDIO.on=true;if(sndBtn)sndBtn.classList.add('on');sfxSetOn(true);}
   if(params.has('dbg')){
