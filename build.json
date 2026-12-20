@@ -1,9 +1,9 @@
 {
   "name": "سُهيل — حَيّ في مدينة ما بتنام",
-  "build": 4,
+  "build": 5,
   "date": "2026-12-20",
-  "index_bytes": 1741247,
+  "index_bytes": 1959013,
   "live": "https://gamal215.github.io/suhail/",
-  "what": "ظل بيضاوي حقيقي تحت رجلين البطل (طبقتين: انتشار + قلب غامق) بيمشي معاه",
-  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + stamp.py"
+  "what": "البطل الجديد: نسب أنمي، إيدين مرسومة، ٦ فريمات مشي حقيقية في كل اتجاه، و٣ تعبيرات وش (عادي/بيتكلم/مبتسم) + خط تحديد",
+  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + patch5.py (art/hero4) + stamp.py"
 }

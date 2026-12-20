@@ -50,12 +50,14 @@ function makeChar(pal){ return makeCharSprite(pal); }
 
 function animateChar(ch,dt,moving,speed,camYaw){
   ch.phase+=(moving?dt*(speed*2.0):dt*1.0);
-  const step=Math.floor(ch.phase*2.4)%2;
-  const pose=moving?step+1:0;
+  const nfr=(ch.set&&ch.set.frames)||0;
+  const step=Math.floor(ch.phase*2.4)%(nfr||2);
+  const pose=moving?(nfr?step+1:step+1):0;
   ch.facing=ch.facing===undefined?0:ch.facing;
   let d=spriteDirF(ch.facing,camYaw);
   ch.dir=d;
-  const tex=ch.set.tex[d][pose];
+  let tex=ch.set.tex[d][pose]||ch.set.tex[d][0];
+  if(!moving&&d===0&&ch.set.talk&&typeof dlgWho!=='undefined'&&dlgWho===ch) tex=ch.set.talk;
   if(ch.mat.map!==tex){ch.mat.map=tex;}
   if(ch.rim&&ch.rim.material.map!==tex) ch.rim.material.map=tex;
   ch.plane.rotation.y=camYaw;

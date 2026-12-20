@@ -234,12 +234,22 @@ async function loadSpriteArt(key){
   for(let d=0;d<3;d++){
     const src=a[dirs[d]];
     const idle=await loadArtImage(src.idle);
-    const same=src.walk===src.idle;
-    const walk=same?idle:await loadArtImage(src.walk);
     set.tex[d][0]=artTex(idle,false);
-    set.tex[d][1]=same?set.tex[d][0]:artTex(walk,false);
-    set.tex[d][2]=artTex(walk,true);
+    if(src.frames&&src.frames.length){
+      for(let i=0;i<src.frames.length;i++){
+        const im=(src.frames[i]===src.idle)?idle:await loadArtImage(src.frames[i]);
+        set.tex[d][1+i]=artTex(im,false);
+      }
+      set.frames=src.frames.length;
+    }else{
+      const same=src.walk===src.idle;
+      const walk=same?idle:await loadArtImage(src.walk);
+      set.tex[d][1]=same?set.tex[d][0]:artTex(walk,false);
+      set.tex[d][2]=artTex(walk,true);
+    }
   }
+  if(a.front&&a.front.talk){ set.talk=artTex(await loadArtImage(a.front.talk),false); }
+  if(a.front&&a.front.smile){ set.smile=artTex(await loadArtImage(a.front.smile),false); }
   ART_TEX[key]=set;
   return set;
 }
