@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- سُهيل · build 9 · 2026-12-20 -->
+<!-- سُهيل · build 11 · 2026-12-20 -->
+
+
+
 
 
 
@@ -38,11 +41,11 @@ body.playing #hint{animation:fadeout 6s forwards}
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(248,80,128,.85));
   box-shadow:0 0 22px rgba(248,80,128,.6)}
 
-#talk{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);
+#talk{position:absolute;left:auto;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));transform:none;
   display:none;padding:12px 26px;border-radius:999px;border:1px solid rgba(248,80,128,.65);
   background:rgba(14,10,16,.78);color:#fff;font-family:inherit;font-size:15px;font-weight:800;
   box-shadow:0 0 26px rgba(248,80,128,.35);backdrop-filter:blur(6px)}
-#talk:active{transform:translateX(-50%) scale(.96)}
+#talk:active{transform:scale(.96)}
 
 #snd{position:absolute;top:calc(62px + env(safe-area-inset-top));left:14px;width:44px;height:44px;border-radius:999px;
   border:1px solid rgba(150,205,232,.42);background:rgba(10,18,26,.80);color:#e2eef7;font-size:17px;line-height:1;
@@ -2417,13 +2420,14 @@ function makeCharSprite(pal,artSet){
   const isArt=!!artSet;
   const set=artSet||buildSpriteSet(pal);
   const H=isArt?ART_H:SPRITE_H, W=isArt?ART_W:SPRITE_W;
-  const mat=new THREE.MeshBasicMaterial({map:set.tex[0][0],transparent:false,alphaTest:0.45,side:THREE.DoubleSide,toneMapped:false,color:(isArt?0xffffff:0xf2f4f8)});
+  const _isHero=!!(set&&set.key==='hero');
+  const mat=new THREE.MeshBasicMaterial({map:set.tex[0][0],transparent:false,alphaTest:0.45,side:THREE.DoubleSide,toneMapped:false,color:(_isHero?0xffffff:0x9fa8b8)});
   const geo=new THREE.PlaneGeometry(W,H);
   const plane=new THREE.Mesh(geo,mat);
   plane.position.y=H*0.5-0.03;
   const g=new THREE.Group();
   g.add(plane);
-  const rm=new THREE.MeshBasicMaterial({map:set.tex[0][0],color:0x07090f,transparent:true,alphaTest:0.42,side:THREE.DoubleSide,toneMapped:false,depthWrite:false});
+  const rm=new THREE.MeshBasicMaterial({map:set.tex[0][0],color:0x05070c,transparent:true,alphaTest:0.42,side:THREE.DoubleSide,toneMapped:false,depthWrite:false});
   const rim=new THREE.Mesh(new THREE.PlaneGeometry(W*1.07,H*1.07),rm);
   rim.position.set(0,0,-0.02);
   rim.renderOrder=-1;
@@ -2563,6 +2567,7 @@ const STANDERS=[
 
 const FOLK_KEYS=['npcA','npcB','npcC','npcD','npcE','npcF'];
 let FOLK_SPAWNED=false;
+const STAND_Y=[];
 function spawnNPCs(){
   if(FOLK_SPAWNED) return;
   if(typeof FOLK_ART==='undefined') return;
@@ -2586,6 +2591,19 @@ function spawnNPCs(){
     ch.stand=true;ch.facing=st.f;
     ch.dlg=(typeof DIALOGUE!=='undefined')?DIALOGUE[st.dlg]:null;
     ch.group.position.set(st.x,0,st.z);
+    /* الواقف على رصيف: نرفعه لسطح الرصيف عشان ظله ما يغرقش جوّه الأرض */
+    if(!STAND_Y.length){
+      scene.traverse(function(o){
+        if(o.isMesh&&o.geometry&&o.geometry.parameters&&Math.abs((o.geometry.parameters.height||0)-0.24)<0.001) STAND_Y.push(o);
+      });
+    }
+    if(STAND_Y.length){
+      const rc=new THREE.Raycaster(new THREE.Vector3(st.x,2.6,st.z),new THREE.Vector3(0,-1,0));
+      const hit=rc.intersectObjects(STAND_Y,false);
+      for(let hi=0;hi<hit.length;hi++){
+        if(hit[hi].point.y>0.05&&hit[hi].point.y<0.4){ch.group.position.y=hit[hi].point.y;break;}
+      }
+    }
     if(st.s) ch.group.scale.setScalar(st.s);
     scene.add(ch.group);
     NPCS.push(ch);
