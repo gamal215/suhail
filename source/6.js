@@ -289,7 +289,7 @@ function openDialogue(d,who){
   if(dlgWho){
     const nx=dlgWho.group.position.x,nz=dlgWho.group.position.z;
     CAM.focusYaw=Math.atan2(PLAYER.pos.x-nx,PLAYER.pos.z-nz)+0.5;
-    CAM.dist=5.6;CAM.pitch=0.14;
+    CAM.dist=4.8;CAM.pitch=0.12;
   }
   dlg.style.display='block';
   dlgName.textContent=d.who;

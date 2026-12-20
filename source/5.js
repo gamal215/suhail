@@ -57,6 +57,7 @@ function animateChar(ch,dt,moving,speed,camYaw){
   ch.dir=d;
   const tex=ch.set.tex[d][pose];
   if(ch.mat.map!==tex){ch.mat.map=tex;}
+  if(ch.rim&&ch.rim.material.map!==tex) ch.rim.material.map=tex;
   ch.plane.rotation.y=camYaw;
   ch.plane.position.y=(ch.h||SPRITE_H)*0.5-0.03+(moving?Math.abs(Math.sin(ch.phase*3.1))*0.035:Math.sin(ch.phase*0.9)*0.012);
   /* mirror the side view */
@@ -187,6 +188,24 @@ function spawnPlayer(){
   PLAYER.ch=ch;
 }
 
+
+/* ---------- حدود المشي: الشارع الرئيسي + الشوارع المتقاطعة + الحارة الغربية + الزقاق ---------- */
+const WALK_AREAS=[
+  {x0:-7.2, x1:7.2,  z0:-112,  z1:72},
+  {x0:-118, x1:118,  z0:-36.6, z1:-23.4},
+  {x0:-118, x1:118,  z0:-103.6,z1:-90.4},
+  {x0:-118, x1:118,  z0:39.4,  z1:52.6},
+  {x0:-19.2,x1:-6.8, z0:-65.4, z1:-60.6},
+  {x0:7.0,  x1:18.0, z0:25.6,  z1:29.8}
+];
+function inWalk(x,z){
+  for(let i=0;i<WALK_AREAS.length;i++){
+    const a=WALK_AREAS[i];
+    if(x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1) return true;
+  }
+  return false;
+}
+
 function resolveCollisions(pos,r){
   for(const c of COLLIDERS){
     const nx=clamp(pos.x,c.x0,c.x1),nz=clamp(pos.z,c.z0,c.z1);
@@ -205,12 +224,20 @@ function resolveCollisions(pos,r){
       }
     }
   }
-  pos.x=clamp(pos.x,-7.2,7.2);
-  pos.z=clamp(pos.z,-112,72);
+  if(!inWalk(pos.x,pos.z)){
+    let bx=pos.x,bz=pos.z,bd=1e9;
+    for(let i=0;i<WALK_AREAS.length;i++){
+      const a=WALK_AREAS[i];
+      const cx=clamp(pos.x,a.x0,a.x1), cz=clamp(pos.z,a.z0,a.z1);
+      const dd=(pos.x-cx)*(pos.x-cx)+(pos.z-cz)*(pos.z-cz);
+      if(dd<bd){bd=dd;bx=cx;bz=cz;}
+    }
+    pos.x=bx;pos.z=bz;
+  }
 }
 
 /* ---------- camera ---------- */
-const CAM={yaw:0,pitch:0.20,dist:7.0,cur:new THREE.Vector3(),look:new THREE.Vector3()};
+const CAM={yaw:0,pitch:0.135,dist:5.6,cur:new THREE.Vector3(),look:new THREE.Vector3()};
 
 /* ---------- كاميرا لا تدخل الحيطان ---------- */
 let CAM_MESHES=[];
@@ -323,11 +350,11 @@ function updateCamera(dt,immediate){
   );
   if(desired.y<0.9)desired.y=0.9;
 
-  if(immediate||CAM.cur.length()===0){CAM.cur.copy(desired);CAM.look.set(tx,ty,tz);}
+  if(immediate||CAM.cur.length()===0){CAM.cur.copy(desired);CAM.look.set(tx,ty+0.33,tz);}
   else{
     const k=1-Math.exp(-dt*9);
     CAM.cur.lerp(desired,k);
-    CAM.look.lerp(new THREE.Vector3(tx,ty,tz),1-Math.exp(-dt*12));
+    CAM.look.lerp(new THREE.Vector3(tx,ty+0.33,tz),1-Math.exp(-dt*12));
   }
   camera.position.copy(CAM.cur);
   camera.lookAt(CAM.look);

@@ -1,9 +1,9 @@
 {
   "name": "سُهيل — حَيّ في مدينة ما بتنام",
-  "build": 2,
-  "date": "2026-12-19",
-  "index_bytes": 1776137,
+  "build": 3,
+  "date": "2026-12-20",
+  "index_bytes": 1740936,
   "live": "https://gamal215.github.io/suhail/",
-  "what": "٣ شخصيات جديدة (مروة، حمادة، عم سيد) + جُمل حوار زيادة + صوت مدينة مولّد في المتصفح",
-  "base": "source/index.before.html + patch1.py + patch2.py + stamp.py"
+  "what": "الشارع كله بقى مفتوح للمشي (سوق/أكل/حارة/زقاق) + كاميرا أوطى وأقرب وبتبص لفوق شوية + حدود فاتحة حوالين الشخصيات + شبابيك منوّرة أكتر + البطل أوضح",
+  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003-streets-camera-outline.diff + stamp.py"
 }

@@ -229,11 +229,11 @@ function addBuilding(side,z,w,d,h,baseCol){
       SOLID.box(F(0.11),wy,wz,0.14,wh+0.10,ww+0.06,base.clone().multiplyScalar(0.42));
       SOLID.planeX(F(0.04),wy,wz,ww,wh,C(0x05080b),-s);
       const lit=Math.random();
-      if(lit<0.86){
+      if(lit<0.93){
         const wc=Math.random()<0.72?0xffb45c:(Math.random()<0.5?0xffd9a0:0x9fd8ff);
         const dim=0.75+Math.random()*0.45;
         /* هالة دافية على الحيطة حوالين الشباك */
-        GLOWB.planeX(F(0.20),wy,wz,ww+0.50,wh+0.46,C(wc).multiplyScalar(0.18),-s);
+        GLOWB.planeX(F(0.20),wy,wz,ww+0.55,wh+0.50,C(wc).multiplyScalar(0.26),-s);
         GLOWB.planeX(F(0.24),wy,wz,ww-0.06,wh-0.04,C(wc).multiplyScalar(dim),-s);
         /* قضيب الشباك */
         SOLID.box(F(0.28),wy,wz,0.05,0.05,ww-0.08,C(0x141a20));

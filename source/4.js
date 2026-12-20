@@ -256,11 +256,19 @@ function makeCharSprite(pal,artSet){
   plane.position.y=H*0.5-0.03;
   const g=new THREE.Group();
   g.add(plane);
+  let rim=null;
+  if(isArt){
+    const rm=new THREE.MeshBasicMaterial({map:set.tex[0][0],color:0x05080c,transparent:true,alphaTest:0.42,side:THREE.DoubleSide,toneMapped:false,depthWrite:false});
+    rim=new THREE.Mesh(new THREE.PlaneGeometry(W*1.045,H*1.045),rm);
+    rim.position.set(0,0,-0.02);
+    rim.renderOrder=-1;
+    plane.add(rim);
+  }
   /* soft blob shadow */
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.30,0.92),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x05080b,opacity:0.34,toneMapped:false}));
   sh.rotation.x=-Math.PI/2;sh.position.y=0.024;
   g.add(sh);
-  return {group:g,plane:plane,mat:mat,set:set,phase:Math.random()*6.28,dir:0,pose:0,facing:0,scale:1,h:H,art:isArt};
+  return {group:g,plane:plane,mat:mat,rim:rim,set:set,phase:Math.random()*6.28,dir:0,pose:0,facing:0,scale:1,h:H,art:isArt};
 }
 
 /* which drawing to show: 0=front 1=back 2=side */
