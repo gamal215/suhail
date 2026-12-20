@@ -1,9 +1,9 @@
 {
   "name": "سُهيل — حَيّ في مدينة ما بتنام",
-  "build": 3,
+  "build": 4,
   "date": "2026-12-20",
-  "index_bytes": 1740936,
+  "index_bytes": 1741247,
   "live": "https://gamal215.github.io/suhail/",
-  "what": "الشارع كله بقى مفتوح للمشي (سوق/أكل/حارة/زقاق) + كاميرا أوطى وأقرب وبتبص لفوق شوية + حدود فاتحة حوالين الشخصيات + شبابيك منوّرة أكتر + البطل أوضح",
-  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003-streets-camera-outline.diff + stamp.py"
+  "what": "ظل بيضاوي حقيقي تحت رجلين البطل (طبقتين: انتشار + قلب غامق) بيمشي معاه",
+  "base": "source/index.before.html + patch1.py + patch2.py + patches/0003 + patches/0004 + stamp.py"
 }

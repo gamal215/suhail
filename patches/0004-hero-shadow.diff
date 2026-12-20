@@ -1,0 +1,19 @@
+--- a/index.html
++++ b/index.html
+@@ -2394,10 +2394,13 @@
+     rim.renderOrder=-1;
+     plane.add(rim);
+   }
+-  /* soft blob shadow */
+-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.30,0.92),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x05080b,opacity:0.34,toneMapped:false}));
+-  sh.rotation.x=-Math.PI/2;sh.position.y=0.024;
++  /* soft blob shadow: outer spread + tight contact core so he sits on the ground */
++  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.92,1.26),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x000000,opacity:0.8,toneMapped:false}));
++  sh.rotation.x=-Math.PI/2;sh.position.y=0.026;
+   g.add(sh);
++  const sh2=new THREE.Mesh(new THREE.PlaneGeometry(0.96,0.56),new THREE.MeshBasicMaterial({map:TEX_RADIAL,transparent:true,depthWrite:false,color:0x000000,opacity:0.9,toneMapped:false}));
++  sh2.rotation.x=-Math.PI/2;sh2.position.y=0.030;
++  g.add(sh2);
+   return {group:g,plane:plane,mat:mat,rim:rim,set:set,phase:Math.random()*6.28,dir:0,pose:0,facing:0,scale:1,h:H,art:isArt};
+ }
+ 
